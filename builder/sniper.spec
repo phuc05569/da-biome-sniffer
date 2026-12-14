@@ -10,6 +10,8 @@ a = Analysis(
         ('app_logo.png', '.'),
         ('../assets/brand/terva-mark-light.png', '.'),  # title bar mark (dark themes)
         ('../assets/brand/terva-mark-dark.png', '.'),  # title bar mark (Light theme)
+        ('../assets/brand/terva-text-light.png', '.'),  # the name in the logo's lettering
+        ('../assets/brand/terva-text-dark.png', '.'),
         ('ervi.png', '.'),
         ('vex.png', '.'),
         ('yeswe.png', '.'),

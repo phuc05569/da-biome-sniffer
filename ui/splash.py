@@ -69,6 +69,10 @@ class Splash:
             if fid != -1:
                 self.family = QFontDatabase.applicationFontFamilies(fid)[0]
         self.logo = smooth_logo(logo_path, round(LOGO * dpr))
+        text_path = os.path.join(os.path.dirname(logo_path), "terva-text-light.png")
+        self.name = QImage(text_path).scaledToHeight(round(13 * dpr), Qt.TransformationMode.SmoothTransformation)
+        if not self.name.isNull():
+            self.name.setDevicePixelRatio(dpr)
         if not self.logo.isNull():
             self.logo.setDevicePixelRatio(dpr)
         self.blurred = blurred
@@ -121,9 +125,10 @@ class Splash:
             p.drawImage(QRectF(M + (LOGO - w) / 2, M + (LOGO - h) / 2, w, h), self.logo)
         left = M + LOGO + 14
         p.setPen(QColor(246, 244, 250))
-        p.setFont(_font(self.family, 17, QFont.Weight.DemiBold, -0.2))
-        p.drawText(QRectF(left, M, W - left - M, 24), Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
-                   "TERVA")
+        if not self.name.isNull():  # TERVA in the logo's lettering
+            d = self.name.devicePixelRatio() or 1.0
+            w, h = self.name.width() / d, self.name.height() / d
+            p.drawImage(QRectF(left, M + (24 - h) / 2, w, h), self.name)
         p.setPen(QColor(146, 141, 164))
         p.setFont(_font(self.family, 12))
         p.drawText(QRectF(left, M + 24, W - left - M, 20), Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,

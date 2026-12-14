@@ -5624,6 +5624,31 @@ class CornerArcGrip(QSizeGrip):
         p.drawArc(QRectF(cx - r, cy - r, 2 * r, 2 * r), 280 * 16, 70 * 16)
         p.end()
 
+def brand_file(name):
+    """A file from assets/brand (bundled next to the EXE's other files)."""
+    path = resource_path(name)
+    return path if os.path.exists(path) else os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "brand", name)
+
+
+class BrandText(QLabel):
+    """The name TERVA in the logo's lettering (only where the name stands alone), dark on the Light theme."""
+
+    def __init__(self, height):
+        super().__init__()
+        self._height = height
+        self.setProperty("_ds", True)
+        self.restyle()
+
+    def restyle(self):
+        name = "terva-text-dark.png" if DS.colors()["light"] else "terva-text-light.png"
+        dpr = self.devicePixelRatioF() or 1.0
+        pix = QPixmap(brand_file(name)).scaledToHeight(round(self._height * dpr), Qt.TransformationMode.SmoothTransformation)
+        pix.setDevicePixelRatio(dpr)
+        self.setPixmap(pix)
+        self.setFixedSize(round(pix.width() / dpr), round(pix.height() / dpr))
+        self.setAccessibleName("TERVA")
+
+
 def rounded_square_pixmap(path, size, radius):
     source = QPixmap(str(path))
     out = QPixmap(size, size)
@@ -9763,7 +9788,8 @@ class MainWindow(QMainWindow):
         col = QVBoxLayout(page)
         col.setContentsMargins(DS.PAGE_MARGIN, DS.PAGE_MARGIN, DS.PAGE_MARGIN, 0)
         col.setSpacing(DS.SPACE["xs"])
-        col.addWidget(DSLabel("TERVA", "title"))
+        col.addWidget(BrandText(DS.px(20)))
+        col.addSpacing(DS.SPACE["s"])
         beta = f" \u00b7 beta {BETA_VERSION}" if IS_BETA_VERSION else ""
         col.addWidget(DSLabel(f"Version {CURRENT_VERSION}{beta}", "body", "secondary"))
         col.addSpacing(DS.SPACE["l"])
@@ -18308,9 +18334,7 @@ class MainWindow(QMainWindow):
 
         def paint_mark():  # the bare TERVA mark (no tile), dark on the Light theme so it stays visible
             name = "terva-mark-dark.png" if DS.colors()["light"] else "terva-mark-light.png"
-            path = resource_path(name)
-            if not os.path.exists(path):
-                path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "brand", name)
+            path = brand_file(name)
             dpr = logo.devicePixelRatioF() or 1.0
             pix = QPixmap(path).scaledToHeight(round(DS.px(26) * dpr), Qt.TransformationMode.SmoothTransformation)
             pix.setDevicePixelRatio(dpr)
@@ -18324,16 +18348,27 @@ class MainWindow(QMainWindow):
         row.addWidget(logo, 0, Qt.AlignmentFlag.AlignVCenter)
         version = f"v{CURRENT_VERSION}" + (f" · beta {BETA_VERSION}" if IS_BETA_VERSION else "")
 
-        class BrandName(DSLabel):  # name and version as one line of text: they share a baseline (no floating version)
+        name = BrandText(DS.px(12))
+
+        class VersionTag(DSLabel):  # sits on TERVA's baseline, letter-spaced like the logo's wide letters
             def restyle(self):
                 super().restyle()
-                tone = DS.rgb(DS.colors()["text_secondary"])
-                self.setText(f"TERVA&nbsp;&nbsp;<span style='font-size: {DS.px(DS.TYPE['caption'])}px;"
-                             f" font-weight: {DS.WEIGHT_REGULAR}; color: {tone};'>{version}</span>")
+                f = self.font()
+                f.setLetterSpacing(QFont.SpacingType.AbsoluteSpacing, 1.0)
+                self.setFont(f)
+                descent = round(QFontMetricsF(f).descent())
+                self.setFixedHeight(name.height() + descent)  # text bottom-aligned: baseline = TERVA's bottom
+                self.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignBottom)
+                self.setContentsMargins(0, 0, 0, 0)
+                line.setContentsMargins(0, descent, 0, 0)  # same space above as the version hangs below: TERVA centred
 
-        name = BrandName("", "body", weight=DS.WEIGHT_BOLD)
-        name.setTextFormat(Qt.TextFormat.RichText)
-        row.addWidget(name, 0, Qt.AlignmentFlag.AlignVCenter)
+        names = QWidget()
+        line = QHBoxLayout(names)
+        line.setContentsMargins(0, 0, 0, 0)
+        line.setSpacing(DS.SPACE["s"])
+        line.addWidget(name, 0, Qt.AlignmentFlag.AlignTop)
+        line.addWidget(VersionTag(version.upper(), "caption", "secondary"), 0, Qt.AlignmentFlag.AlignTop)
+        row.addWidget(names, 0, Qt.AlignmentFlag.AlignVCenter)
         row.addStretch()
         return block
 
