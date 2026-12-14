@@ -264,12 +264,12 @@ class UpdateDialog(QDialog):
         self._started = None
         self._speed = 0.0
         self.cancelled = False
-        self.setWindowTitle("Updating Da Biome Sniffer")  # same as the header: the panel adds no second title
+        self.setWindowTitle("Updating TERVA")  # same as the header: the panel adds no second title
         self.setFixedWidth(T.px(460))
         col = QVBoxLayout(self)
         col.setContentsMargins(T.PAGE_MARGIN, T.PAGE_MARGIN, T.PAGE_MARGIN, T.PAGE_MARGIN)
         col.setSpacing(0)
-        col.addWidget(_app_header("Updating Da Biome Sniffer",
+        col.addWidget(_app_header("Updating TERVA",
                                   f"{current} \u2192 {version}" if current else f"Version {version}"))
         col.addSpacing(T.SPACE["xl"])
         from ui.components import ProgressLine, tabular

@@ -2,12 +2,12 @@
 
 <img src="builder/app_logo.png" width="80" height="80">
 
-# Da Biome Sniffer
+# TERVA
 
 A Windows app for Sol's RNG (Roblox). It watches Discord channels for biome posts with server links and joins the
 server for you, as fast as possible.
 
-[![Latest release](https://img.shields.io/github/v/release/phuc05569/da-biome-sniffer?style=for-the-badge&logo=github&label=Latest%20Release)](https://github.com/phuc05569/da-biome-sniffer/releases/latest)
+[![Latest release](https://img.shields.io/github/v/release/phuc05569/terva?style=for-the-badge&logo=github&label=Latest%20Release)](https://github.com/phuc05569/terva/releases/latest)
 [![License](https://img.shields.io/badge/License-GPL--3.0-blue?style=for-the-badge)](LICENSE)
 
 </div>
@@ -25,8 +25,8 @@ server for you, as fast as possible.
 
 ## Download
 
-Get the newest `Da.Biome.Sniffer.V*.exe` from
-[Releases](https://github.com/phuc05569/da-biome-sniffer/releases/latest). The app updates itself after that.
+Get the newest `TERVA.V*.exe` from
+[Releases](https://github.com/phuc05569/terva/releases/latest). The app updates itself after that.
 
 How to set it up and use it: [USER_GUIDE.md](USER_GUIDE.md). What changed: [RELEASE_NOTES.md](RELEASE_NOTES.md).
 
@@ -52,8 +52,8 @@ python tests/test_snipe_alerts.py
 
 ## Credits
 
-* Ervi / phuc05569 (Actively developing Da Biome Sniffer)
-* [vex](https://github.com/vexsyx) (Creator of Sol Sniper V3, which Da Biome Sniffer was rebuilt from)
+* Ervi / phuc05569 (Actively developing TERVA)
+* [vex](https://github.com/vexsyx) (Creator of Sol Sniper V3, which TERVA was rebuilt from)
 * [yeswe](https://github.com/the2727) (Sol Sniper V3 contributor)
 
 Thank you to vex and yeswe for making Sol Sniper open source.

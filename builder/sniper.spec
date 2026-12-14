@@ -116,7 +116,7 @@ exe = EXE(
     a.binaries,
     a.zipfiles,
     a.datas,
-    name='Da Biome Sniffer V4.19.9',
+    name='TERVA V0.4.1',
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,

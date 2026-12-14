@@ -230,9 +230,25 @@ APP_LOGO = resource_path("app_logo.png")  # bundled by builder/sniper.spec; APP_
 BASE_DIR = Path(os.getcwd())
 # v4.1.3 starts fresh: its settings, keywords, servers, history and saved accounts live in their own folder, so the new
 # defaults apply. The old "sol-sniper" folder is left as it was (nothing is read from or deleted in it).
-SETTINGS_FOLDER = "da-biome-sniffer"
+SETTINGS_FOLDER = "terva"
+OLD_SETTINGS_FOLDER = "da-biome-sniffer"  # before the TERVA name: copied over once, then left as it was
 SETTINGS_DIR = Path(QStandardPaths.writableLocation(QStandardPaths.StandardLocation.AppLocalDataLocation)) / SETTINGS_FOLDER
 IN_TESTS = "qttest" in str(SETTINGS_DIR).lower()  # tests run in Qt test mode: never touch real apps
+
+
+def move_old_settings(new_dir=SETTINGS_DIR):
+    """First start as TERVA: bring settings, keywords, servers, history and accounts over from the old folder."""
+    old_dir = new_dir.parent / OLD_SETTINGS_FOLDER
+    if new_dir.exists() or not old_dir.is_dir():
+        return False
+    try:
+        shutil.copytree(old_dir, new_dir, ignore=shutil.ignore_patterns("second-roblox"))
+        return True
+    except OSError:
+        return False
+
+
+move_old_settings()
 SETTINGS_DIR.mkdir(parents=True, exist_ok=True)
 
 # Called with the result of the biome check after each join (see MainWindow._watch_biome): the UI, the
@@ -313,7 +329,7 @@ JOIN_RBX_PUBLIC_PATTERN = re.compile(r'https?://join-rbx\.vexsys\.site/public\?p
 JOIN_RBX_PRIVATE_SHARE_PATTERN = re.compile(r'https?://join-rbx\.vexsys\.site/private\?share_code=([A-Za-z0-9]+)', re.IGNORECASE)
 JOIN_RBX_PRIVATE_SERVER_PATTERN = re.compile(r'https?://join-rbx\.vexsys\.site/private\?placeid=(\d+)&link_code=([A-Za-z0-9\-]+)', re.IGNORECASE)
 
-CURRENT_VERSION = "4.19.9"
+CURRENT_VERSION = "0.4.1"
 IS_BETA_VERSION = False
 BETA_VERSION = "7.1"
 IS_PRE_RELEASE = False
@@ -1188,7 +1204,7 @@ def _biome_icon_path(category):
             return path
     return None
 
-HOSTED_ICONS = "https://raw.githubusercontent.com/phuc05569/da-biome-sniffer/biome-icons/"
+HOSTED_ICONS = "https://raw.githubusercontent.com/phuc05569/terva/biome-icons/"
 
 
 def hosted_icon_url(path):
@@ -1333,7 +1349,7 @@ def write_history_csv(path, rows):
 
 AUTOSTART_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"  # old (before admin): Windows won't start admin apps from here
 AUTOSTART_NAME = "DaBiomeSniffer"
-AUTOSTART_TASK = "Da Biome Sniffer"
+AUTOSTART_TASK = "Da Biome Sniffer"  # kept: the existing Start with Windows task
 
 
 def _run_hidden(args):
@@ -1558,7 +1574,7 @@ def finish_update_from_argv():
     old = os.path.abspath(args[1])
     same_folder = os.path.normcase(os.path.dirname(old)) == os.path.normcase(os.path.dirname(sys.executable))
     if (same_folder and os.path.normcase(old) != os.path.normcase(sys.executable)
-            and re.fullmatch(r"Da Biome Sniffer V[\d.]+\.exe", os.path.basename(old))):
+            and re.fullmatch(r"TERVA V[\d.]+\.exe", os.path.basename(old))):
         for _ in range(20):
             try:
                 os.remove(old)
@@ -1751,7 +1767,7 @@ def write_backup(path):
     import zipfile
     settings = {k: v for k, v in CONFIG_DATA.items() if k not in ("token", "sniper_account_id")}
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
-        z.writestr("manifest.json", json.dumps({"app": "Da Biome Sniffer", "format": BACKUP_FORMAT,
+        z.writestr("manifest.json", json.dumps({"app": "TERVA", "format": BACKUP_FORMAT,
                                                 "created": datetime.now().astimezone().isoformat()}))
         z.writestr("settings.json", json.dumps(settings, indent=2))
         for name in BACKUP_FILES:
@@ -1769,17 +1785,17 @@ def read_backup(path):
     try:
         z = zipfile.ZipFile(path)
     except (OSError, zipfile.BadZipFile):
-        raise ValueError("That file isn't a Da Biome Sniffer backup (not a zip file).")
+        raise ValueError("That file isn't a TERVA backup (not a zip file).")
     with z:
         names = set(z.namelist())
         if "manifest.json" not in names:
-            raise ValueError("That file isn't a Da Biome Sniffer backup (no manifest).")
+            raise ValueError("That file isn't a TERVA backup (no manifest).")
         try:
             manifest = json.loads(z.read("manifest.json"))
             data = {n: json.loads(z.read(n)) for n in ("settings.json",) + BACKUP_FILES if n in names}
         except ValueError:
             raise ValueError("The backup is damaged (a file inside can't be read).")
-        if manifest.get("app") != "Da Biome Sniffer" or manifest.get("format") != BACKUP_FORMAT:
+        if manifest.get("app") != "TERVA" or manifest.get("format") != BACKUP_FORMAT:
             raise ValueError("That backup is from a different app or version.")
         checks = {"settings.json": dict, "keywords.json": dict, "servers.json": list, "snipe_history.json": list}
         for name, kind in checks.items():
@@ -6282,7 +6298,7 @@ class ModernTitleBar(QWidget):
 
         beta_version_text = f" [BETA {BETA_VERSION}]" if IS_BETA_VERSION else ""
         pre_release_text = f" [PRE-RELEASE {PRE_RELEASE_VERSION}]" if IS_PRE_RELEASE else "" 
-        self.title = QLabel(f"Da Biome Sniffer V{CURRENT_VERSION}{beta_version_text}{pre_release_text}")
+        self.title = QLabel(f"TERVA V{CURRENT_VERSION}{beta_version_text}{pre_release_text}")
         self.title.setStyleSheet("font-size: 17px; font-weight: 600; color: #e0e0e0; background-color: transparent; margin-left: 4px;")
         layout.addWidget(self.title)
         if is_main_window:  # the sidebar header already shows the icon and name
@@ -7613,7 +7629,7 @@ class MainWindow(QMainWindow):
         logging.info("Initializing MainWindow")
         beta_version_text = f" [BETA {BETA_VERSION}]" if IS_BETA_VERSION else ""
         pre_release_text = f" [PRE-RELEASE {PRE_RELEASE_VERSION}]" if IS_PRE_RELEASE else ""
-        self.setWindowTitle(f"Da Biome Sniffer V{CURRENT_VERSION}{beta_version_text}{pre_release_text}")  # the full version (strip('.0') turned 3.10.0 into 3.1)
+        self.setWindowTitle(f"TERVA V{CURRENT_VERSION}{beta_version_text}{pre_release_text}")  # the full version (strip('.0') turned 3.10.0 into 3.1)
         # resizable (drag the bottom-right corner); narrower than 1080 crams the pages, but never larger than the screen
         # (e.g. 1366x768 at 150% scaling is only 910x512 for the app)
         screen = QApplication.primaryScreen().availableGeometry() if QApplication.primaryScreen() else None
@@ -7872,8 +7888,8 @@ class MainWindow(QMainWindow):
         if getattr(self, "_update_notified", None) != update.get("version"):  # once per version, even in the tray
             self._update_notified = update.get("version")
             ready = CONFIG_DATA.get("auto_update", True) and getattr(sys, "frozen", False)
-            self.notifier.notify("info", f"Da Biome Sniffer {update['version']} is ready" if ready else
-                                 f"Da Biome Sniffer {update['version']} is out",
+            self.notifier.notify("info", f"TERVA {update['version']} is ready" if ready else
+                                 f"TERVA {update['version']} is out",
                                  "Restart the app to update" if ready else "See Home for the release",
                                  key="app-update")
         page = getattr(self, "home_page", None)
@@ -7892,7 +7908,7 @@ class MainWindow(QMainWindow):
                 "Locked Pre-Release",
                 "This is a locked pre-release\n"
                 "If you are caught distributing this pre-release, you will have your priviledges revoked.\n"
-                "Please refrain from sharing/distributing unreleased versions of Da Biome Sniffer unless you are told you may.",
+                "Please refrain from sharing/distributing unreleased versions of TERVA unless you are told you may.",
                 "locked_pre_release_warning"
             )
         except Exception as e:
@@ -8482,7 +8498,7 @@ class MainWindow(QMainWindow):
             logging.warning(f"Couldn't write the environment summary ({type(e).__name__}: {e})")
 
     def diagnostics_report(self):
-        lines = [f"Da Biome Sniffer {CURRENT_VERSION}" + (f" beta {BETA_VERSION}" if IS_BETA_VERSION else ""),
+        lines = [f"TERVA {CURRENT_VERSION}" + (f" beta {BETA_VERSION}" if IS_BETA_VERSION else ""),
                  f"Windows {platform.version()} \u00b7 Python {platform.python_version()} \u00b7 frozen={getattr(sys, 'frozen', False)}",
                  f"State: {self.home_status()['state']} \u00b7 " + " \u00b7 ".join(t for t, _ in self.home_status()["health"].values()
                                                                                if t not in (self._account_name(),)),
@@ -8539,7 +8555,7 @@ class MainWindow(QMainWindow):
         r"hoverText|In Main Menu|RBXCRASH|crash|ResizeBuffers|Error|disconnect", re.I)
 
     def export_bug_report(self):
-        default = Path(os.path.expanduser("~/Desktop")) / f"Da Biome Sniffer bug report {datetime.now():%Y-%m-%d %H-%M}.zip"
+        default = Path(os.path.expanduser("~/Desktop")) / f"TERVA bug report {datetime.now():%Y-%m-%d %H-%M}.zip"
         path, _ = QFileDialog.getSaveFileName(self, "Export bug report", str(default), "Zip files (*.zip)")
         if not path:
             return
@@ -8556,7 +8572,7 @@ class MainWindow(QMainWindow):
         self.show_toast("Diagnostics report copied", "Paste it where you were asked for it")
 
     def backup_export(self):
-        path, _ = QFileDialog.getSaveFileName(self, "Back up", f"da-biome-sniffer-backup-{datetime.now():%Y-%m-%d}.zip",
+        path, _ = QFileDialog.getSaveFileName(self, "Back up", f"terva-backup-{datetime.now():%Y-%m-%d}.zip",
                                               "Backup (*.zip)")
         if path:
             save_settings()
@@ -9146,7 +9162,7 @@ class MainWindow(QMainWindow):
                              "action": "Restart now", "on_action": self.restart_app,
                              "secondary": "What's new", "on_secondary": lambda: self.open_url(update["url"])})
         elif update:
-            problems.append({"text": f"Da Biome Sniffer {update['version']} is available.", "kind": "info",
+            problems.append({"text": f"TERVA {update['version']} is available.", "kind": "info",
                              "action": "View release", "on_action": lambda: self.open_url(update["url"])})
         if getattr(self, "token_invalid", False):
             problems.append({"text": "Your Discord token isn't valid any more (it changes when you log out or change your "
@@ -9257,7 +9273,7 @@ class MainWindow(QMainWindow):
                 p.end()
                 icon = self._tray_icons[label] = QIcon(pix)
             self.tray_icon.setIcon(icon)
-            self.tray_icon.setToolTip(f"Da Biome Sniffer \u00b7 {label}")
+            self.tray_icon.setToolTip(f"TERVA \u00b7 {label}")
         self.tray_status.setText(label)
         self.tray_toggle.setText("Resume" if sniper_paused else "Stop sniping" if sniper_active
                                  else STARTING_LABEL if self.sniper_starting() else "Start sniping")
@@ -9745,7 +9761,7 @@ class MainWindow(QMainWindow):
         col = QVBoxLayout(page)
         col.setContentsMargins(DS.PAGE_MARGIN, DS.PAGE_MARGIN, DS.PAGE_MARGIN, 0)
         col.setSpacing(DS.SPACE["xs"])
-        col.addWidget(DSLabel("Da Biome Sniffer", "title"))
+        col.addWidget(DSLabel("TERVA", "title"))
         beta = f" \u00b7 beta {BETA_VERSION}" if IS_BETA_VERSION else ""
         col.addWidget(DSLabel(f"Version {CURRENT_VERSION}{beta}", "body", "secondary"))
         col.addSpacing(DS.SPACE["l"])
@@ -9773,7 +9789,7 @@ class MainWindow(QMainWindow):
         """Asks every time (the default); with "Remember my choice" ticked, the answer is kept (Settings can undo it).
         Returns (behavior, remember)."""
         box = QMessageBox(self)
-        box.setWindowTitle("Close Da Biome Sniffer")
+        box.setWindowTitle("Close TERVA")
         box.setText("Keep sniping in the system tray, or quit the app?")
         tray = box.addButton("Keep sniping in tray", QMessageBox.ButtonRole.AcceptRole)
         box.addButton("Quit", QMessageBox.ButtonRole.DestructiveRole)
@@ -12590,7 +12606,7 @@ class MainWindow(QMainWindow):
         token_layout = QHBoxLayout()
         token_layout.setSpacing(15)
 
-        token_star = ClickableLabel("★", "https://github.com/phuc05569/da-biome-sniffer/blob/main/USER_GUIDE.md")
+        token_star = ClickableLabel("★", "https://github.com/phuc05569/terva/blob/main/USER_GUIDE.md")
         token_star.setStyleSheet("font-size: 16px; color: #e0e0e0;")
         token_star.setToolTip("The Discord Token is a required input. Click the star to learn how to get your Discord Token.")
         token_layout.addWidget(token_star)
@@ -16545,7 +16561,7 @@ class MainWindow(QMainWindow):
         bot_buttons_layout.addStretch()
         form_layout.addRow(bot_buttons)
 
-        webhook_note = QLabel("The Da Biome Sniffer bot posts each snipe with Mark as Real / Strike as Bait / Blacklist User buttons "
+        webhook_note = QLabel("The TERVA bot posts each snipe with Mark as Real / Strike as Bait / Blacklist User buttons "
                               "(only the person who sniped can use them), and replies when the poster edits or deletes the message.")
         webhook_note.setWordWrap(True)
         webhook_note.setStyleSheet("font-size: 12px; color: #bbbbbb;")
@@ -17386,7 +17402,7 @@ class MainWindow(QMainWindow):
             create_svg_icon(GITHUB_SVG, "https://github.com/vexsyx", "vexsyx", "github"),
         ]
         scroll_layout.addWidget(create_profile_card(
-            resource_path("vex.png"), "vex", "Creator of Sol Sniper V3, which Da Biome Sniffer was rebuilt from", vex_icons))
+            resource_path("vex.png"), "vex", "Creator of Sol Sniper V3, which TERVA was rebuilt from", vex_icons))
         yeswe_icons = [
             create_svg_icon(DISCORD_SVG, "https://discord.com/users/463575384961581066", "yeswe", "discord"),
             create_svg_icon(ROBLOX_SVG, "https://www.roblox.com/users/551612000/profile", "or472", "roblox"),
@@ -18298,7 +18314,7 @@ class MainWindow(QMainWindow):
             def restyle(self):
                 super().restyle()
                 tone = DS.rgb(DS.colors()["text_secondary"])
-                self.setText(f"Da Biome Sniffer&nbsp;&nbsp;<span style='font-size: {DS.px(DS.TYPE['caption'])}px;"
+                self.setText(f"TERVA&nbsp;&nbsp;<span style='font-size: {DS.px(DS.TYPE['caption'])}px;"
                              f" font-weight: {DS.WEIGHT_REGULAR}; color: {tone};'>{version}</span>")
 
         name = BrandName("", "body", weight=DS.WEIGHT_BOLD)

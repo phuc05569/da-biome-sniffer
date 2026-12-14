@@ -1,4 +1,4 @@
-"""Startup update for Da Biome Sniffer: finds a newer stable release on GitHub and downloads its EXE."""
+"""Startup update for TERVA: finds a newer stable release on GitHub and downloads its EXE."""
 import logging
 import os
 import re
@@ -9,7 +9,7 @@ from urllib.parse import unquote, urlsplit
 import requests
 
 
-REPOSITORY = "phuc05569/da-biome-sniffer"
+REPOSITORY = "phuc05569/terva"
 LATEST_RELEASE_API = f"https://api.github.com/repos/{REPOSITORY}/releases/latest"
 REQUEST_TIMEOUT = 5
 OPEN_CHECK_TIMEOUT = 4  # at app open: never hold the start longer than this when GitHub is slow or offline
@@ -48,7 +48,7 @@ def parse_release(release, current_version):
             or unquote(parsed_url.path) != expected_path or parsed_url.query or parsed_url.fragment):
         return None
 
-    expected_asset = f"Da Biome Sniffer V{'.'.join(map(str, version))}.exe"
+    expected_asset = f"TERVA V{'.'.join(map(str, version))}.exe"
     uploaded_names = {expected_asset, expected_asset.replace(" ", ".")}  # GitHub turns spaces into dots on upload
     assets = release.get("assets")
     if not isinstance(assets, list):
@@ -76,7 +76,7 @@ def check_for_update(current_version, get=requests.get, timeout=REQUEST_TIMEOUT)
     try:
         response = get(LATEST_RELEASE_API, headers={
             "Accept": "application/vnd.github+json",
-            "User-Agent": "Da-Biome-Sniffer-Update-Check",
+            "User-Agent": "TERVA-Update-Check",
         }, timeout=timeout)
     except requests.RequestException:
         return None
@@ -133,7 +133,7 @@ def _download_pieces(update, target, expected, progress, cancelled, get, clock):
                 while pos < end and not stop.is_set():
                     last = failures >= DOWNLOAD_ATTEMPTS - 1 or switches >= SLOW_SWITCHES
                     slow = False
-                    headers = {"User-Agent": "Da-Biome-Sniffer-Update", "Range": f"bytes={pos}-{end - 1}"}
+                    headers = {"User-Agent": "TERVA-Update", "Range": f"bytes={pos}-{end - 1}"}
                     try:
                         with get(update["download_url"], stream=True, timeout=REQUEST_TIMEOUT, headers=headers) as r:
                             if r.status_code != 206:
@@ -209,7 +209,7 @@ def _download_single(update, target, expected, progress, cancelled, get, clock):
                 # the last allowed connection is kept however slow it is (a slow line still finishes)
                 last = failures >= DOWNLOAD_ATTEMPTS - 1 or switches >= SLOW_SWITCHES
                 slow = False
-                headers = {"User-Agent": "Da-Biome-Sniffer-Update"}
+                headers = {"User-Agent": "TERVA-Update"}
                 if done:
                     headers["Range"] = f"bytes={done}-"
                 try:

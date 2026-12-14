@@ -918,7 +918,7 @@ check("owner card, Roblox helper and Bloxlink are gone",
 SOURCE = (ROOT / "main.py").read_text(encoding="utf-8")
 check("no GitHub downloads left in the app (the icon link is only handed to Discord)",
       [l.strip() for l in SOURCE.splitlines() if "raw.githubusercontent" in l]
-      == ['HOSTED_ICONS = "https://raw.githubusercontent.com/phuc05569/da-biome-sniffer/biome-icons/"'])
+      == ['HOSTED_ICONS = "https://raw.githubusercontent.com/phuc05569/terva/biome-icons/"'])
 check("no dashboard / solsniper:// code left", "websocket" not in SOURCE.lower() and "solsniper://" not in SOURCE)
 check("Gradient Theme and Only Join Sol's RNG switches are gone",
       not hasattr(window, "gradient_theme_cb") and not hasattr(window, "only_join_sols_links_cb"))
@@ -2476,7 +2476,7 @@ check("setup checklist covers token, servers, keywords, Roblox, its version, lin
 fake_token = "MTA4" + "x" * 22 + ".GabcDE." + "y" * 34
 main.CONFIG_DATA["token"] = fake_token
 report = window.diagnostics_report()
-check("diagnostics report never contains the token", fake_token not in report and "Da Biome Sniffer" in report)
+check("diagnostics report never contains the token", fake_token not in report and "TERVA" in report)
 check("redact() removes tokens and webhooks from shared text",
       main.redact(f"x {fake_token} https://discord.com/api/webhooks/1/abc") == "x [token removed] [webhook removed]")
 acc = main.ACCOUNTS_DIR / "909"
@@ -2706,13 +2706,13 @@ keep = QDialog(window); keep.setProperty("_keep_style", True); kl_ = main.QLabel
 kl_.setStyleSheet("color: #ff5555;"); keep.show(); pump(0.1)
 check("dialogs with their own look (the snake game) are left alone by the app-wide style",
       not keep.property("_ds_dialog") and kl_.styleSheet() != ""); keep.close()
-check("version 4.19.9, no beta label", main.CURRENT_VERSION == "4.19.9" and not main.IS_BETA_VERSION
-      and window.windowTitle() == "Da Biome Sniffer V4.19.9")
+check("version 0.4.1, no beta label", main.CURRENT_VERSION == "0.4.1" and not main.IS_BETA_VERSION
+      and window.windowTitle() == "TERVA V0.4.1")
 check("Roblox version remains user-selected: startup and version picker do not query update service",
       "check_new_roblox_version_on_launch" not in REAL_STARTUP_CHECKS.__code__.co_names
       and "requests" not in main.get_installed_roblox_versions.__code__.co_names)
-window._app_update_info = {"version": "4.9.1", "url": "https://github.com/phuc05569/da-biome-sniffer/releases/tag/v4.9.1"}
-update_banner = next((p for p in window.home_status()["problems"] if "Da Biome Sniffer 4.9.1" in p["text"]), None)
+window._app_update_info = {"version": "4.9.1", "url": "https://github.com/phuc05569/terva/releases/tag/v4.9.1"}
+update_banner = next((p for p in window.home_status()["problems"] if "TERVA 4.9.1" in p["text"]), None)
 check("app update appears as a Home release link without changing Roblox selection",
       bool(update_banner) and update_banner["action"] == "View release"
       and "check_app_update_async" in REAL_STARTUP_CHECKS.__code__.co_names,
@@ -2825,8 +2825,14 @@ check("the only default server is maincord, with its biomes channel",
       [(sv["name"], [c["name"] for c in sv["channels"]]) for sv in window.default_servers] == [("maincord", ["biomes"])]
       and "merchants" not in _src and "kaday" not in _src.lower())
 
-check("settings live in the new da-biome-sniffer folder (fresh defaults; the old sol-sniper folder isn't used)",
-      main.SETTINGS_DIR.name == "da-biome-sniffer")
+check("settings live in the terva folder (the old sol-sniper folder isn't used)", main.SETTINGS_DIR.name == "terva")
+import tempfile as _tf2
+_base = Path(_tf2.mkdtemp()); (_base / "da-biome-sniffer" / "second-roblox").mkdir(parents=True)
+(_base / "da-biome-sniffer" / "settings.json").write_text("{}", encoding="utf-8")
+_moved = main.move_old_settings(_base / "terva")
+check("first start as TERVA copies the old settings folder over (not the second-Roblox files), only once",
+      _moved and (_base / "terva" / "settings.json").exists() and not (_base / "terva" / "second-roblox").exists()
+      and (_base / "da-biome-sniffer" / "settings.json").exists() and main.move_old_settings(_base / "terva") is False)
 
 _w = main.CONFIG_DATA.get("ui_wallpaper")
 window._set_wallpaper("solid"); pump(0.1)
@@ -3774,7 +3780,7 @@ with mock.patch.object(main, "splash", side_effect=lambda *a, **k: _cards.append
 check("update on open is a setting, on by default", '"auto_update": True,' in (ROOT / "main.py").read_text(encoding="utf-8")
       and window.auto_update_cb.isChecked() == bool(main.CONFIG_DATA.get("auto_update", True)))
 _upd = Path(tempfile.mkdtemp())
-_new, _old, _other = _upd / "Da Biome Sniffer V9.9.9.exe", _upd / "Da Biome Sniffer V4.9.0.exe", _upd / "notes.exe"
+_new, _old, _other = _upd / "TERVA V9.9.9.exe", _upd / "TERVA V4.9.0.exe", _upd / "notes.exe"
 for _f in (_new, _old, _other):
     _f.write_text("x")
 _argv = sys.argv[:]
@@ -3787,7 +3793,7 @@ with mock.patch.object(main.sys, "executable", str(_new)), mock.patch.object(mai
 sys.argv[:] = _argv
 check("after an update the old version's EXE is deleted and its arguments are removed",
       not _old.exists() and _new.exists() and _left == ["app", "--minimized"], str(_left))
-check("after an update nothing else is ever deleted (only 'Da Biome Sniffer V*.exe' in the app's folder)", _other.exists())
+check("after an update nothing else is ever deleted (only 'TERVA V*.exe' in the app's folder)", _other.exists())
 main.UPDATED_FROM.clear()
 
 # ---------- extras: fix Roblox links, join details, what's new ----------
@@ -3829,7 +3835,7 @@ check("a snipe card says how the join was sped up, once each",
       window._join_trace["ways"] == ["left while the link was on its way", "checked link"], str(window._join_trace))
 
 import tempfile as _tf
-_SAMPLE_NOTES = "\n".join(["# Da Biome Sniffer 4.14.0", "## Changed", "- newest", "## Also includes 4.13.1",
+_SAMPLE_NOTES = "\n".join(["# TERVA 4.14.0", "## Changed", "- newest", "## Also includes 4.13.1",
     "- note 4.13.1", "## After updating", "- re-add keys", "## Also includes 4.13.0", "- note 4.13.0",
     "## Also includes 4.12.0", "- a", "## Also includes 4.11.0", "- b", "## Also includes 4.10.1", "- c",
     "## Also includes 4.10.0", "- d", "## Also includes 4.9.4", "- Faster snipes", "## Also includes 4.9.1",
@@ -3848,7 +3854,7 @@ with mock.patch.object(main, "resource_path", lambda n, _r=main.resource_path: _
           and "## After updating" not in main.whats_new_markdown(since="4.14.0"))
     _sample_all = main.whats_new_markdown()
 check("What's new covers everything since 4.9.0 but not older versions",
-      _sample_all.startswith("## ") and "Also includes" not in _sample_all and "# Da Biome Sniffer" not in _sample_all
+      _sample_all.startswith("## ") and "Also includes" not in _sample_all and "# TERVA" not in _sample_all
       and "# 4.9.4" in _sample_all and "# 4.9.1" in _sample_all and "Faster snipes" in _sample_all
       and "4.8.1" not in _sample_all and "Initializing" in _sample_all, _sample_all[:80])
 from ui.pages import home as _home

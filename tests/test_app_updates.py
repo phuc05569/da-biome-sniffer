@@ -1,4 +1,4 @@
-"""Offline tests for the Da Biome Sniffer public-release checker."""
+"""Offline tests for the TERVA public-release checker."""
 import unittest
 from unittest import mock
 
@@ -7,7 +7,7 @@ import app_updates
 
 def release(tag="v4.9.0", *, draft=False, prerelease=False, name=None, url=None, download=None):
     version = tag.removeprefix("v")
-    asset_name = name or f"Da Biome Sniffer V{version}.exe"
+    asset_name = name or f"TERVA V{version}.exe"
     return {
         "tag_name": tag,
         "draft": draft,
@@ -24,7 +24,7 @@ class AppUpdateTests(unittest.TestCase):
         found = app_updates.parse_release(release(), "4.8.1")
         self.assertEqual(found["version"], "4.9.0")
         self.assertEqual(found["url"], f"https://github.com/{app_updates.REPOSITORY}/releases/tag/v4.9.0")
-        self.assertEqual(found["asset_name"], "Da Biome Sniffer V4.9.0.exe")
+        self.assertEqual(found["asset_name"], "TERVA V4.9.0.exe")
         self.assertEqual(found["size"], 50_000_000)
 
     def test_download_only_from_this_projects_releases(self):
@@ -78,7 +78,7 @@ class AppUpdateTests(unittest.TestCase):
 
 class DownloadTests(unittest.TestCase):
     def update(self, size):
-        return {"asset_name": "Da Biome Sniffer V4.9.0.exe", "size": size,
+        return {"asset_name": "TERVA V4.9.0.exe", "size": size,
                 "download_url": f"https://github.com/{app_updates.REPOSITORY}/releases/download/v4.9.0/x.exe"}
 
     def fake_get(self, data, status=200):
@@ -92,7 +92,7 @@ class DownloadTests(unittest.TestCase):
         folder, seen = tempfile.mkdtemp(), []
         path = app_updates.download_update(self.update(10), folder, progress=lambda d, t: seen.append(d),
                                            get=self.fake_get(b"0123456789"))
-        self.assertEqual(path, os.path.join(folder, "Da Biome Sniffer V4.9.0.exe"))
+        self.assertEqual(path, os.path.join(folder, "TERVA V4.9.0.exe"))
         with open(path, "rb") as f:
             self.assertEqual(f.read(), b"0123456789")
         self.assertEqual(seen[-1], 10)
@@ -266,8 +266,8 @@ if __name__ == "__main__":
 class UploadedNameTests(unittest.TestCase):
     def test_github_dotted_asset_name_is_accepted_and_saved_with_spaces(self):
         r = release("v4.9.2")
-        r["assets"][0]["name"] = "Da.Biome.Sniffer.V4.9.2.exe"
+        r["assets"][0]["name"] = "TERVA.V4.9.2.exe"
         found = app_updates.parse_release(r, "4.9.1")
         self.assertIsNotNone(found)
-        self.assertEqual(found["asset_name"], "Da Biome Sniffer V4.9.2.exe")
+        self.assertEqual(found["asset_name"], "TERVA V4.9.2.exe")
 

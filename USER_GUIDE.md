@@ -1,12 +1,12 @@
-# Da Biome Sniffer — User Guide
+# TERVA — User Guide
 
-Da Biome Sniffer watches Discord biome channels for you. When someone posts a Sol's RNG server for a biome you want, it joins the server and posts the snipe to the shared snipe channel.
+TERVA watches Discord biome channels for you. When someone posts a Sol's RNG server for a biome you want, it joins the server and posts the snipe to the shared snipe channel.
 
 ---
 
 ## ▶️ Starting the app
 
-1. Run **Da Biome Sniffer V4.19.0.exe**.
+1. Run **TERVA V4.19.0.exe**.
 2. If Windows shows *"Windows protected your PC"*, click **More info → Run anyway**. The app isn't code-signed, so Windows doesn't recognize it yet.
 3. **The app always runs as administrator.** Windows asks (UAC) when you open it; click **Yes**. That lets it bring Roblox to the front and leave the game even when the app you're using runs as admin (Task Manager, installers). Roblox, your browser and every other program the app opens still run as you, never as admin.
 4. When you close the window (**×**), the app asks whether to keep sniping in the system tray or quit. Tick **Remember my choice** to stop being asked (change it back in **Settings → Miscellaneous**). The **–** button always sends it to the tray.
@@ -207,7 +207,7 @@ To check that the bot works, use **Send Test Message** in **Settings → Discord
 - **Notifications:** see above.
 - **Hotkeys:** join a random server, pause, toggle the sniper; hold keys to skip loading screens and the play button (only while Roblox is in front).
 - **Discord:** your token, the snipe bot (Reconnect, Send test message), **Check permissions**, open links in the Discord app.
-- **Miscellaneous:** what the × button does, Advanced mode, **Start with Windows** (optionally minimized to the tray), **Update when the app opens**. Start with Windows is a Task Scheduler task named "Da Biome Sniffer", so the app starts with admin rights at sign-in without a UAC prompt. An old Start with Windows entry from before 4.6 is moved there automatically.
+- **Miscellaneous:** what the × button does, Advanced mode, **Start with Windows** (optionally minimized to the tray), **Update when the app opens**. Start with Windows is a Task Scheduler task named "TERVA", so the app starts with admin rights at sign-in without a UAC prompt. An old Start with Windows entry from before 4.6 is moved there automatically.
 - **Logs:** the last 5,000 lines the app logged this session, including what it logged before you opened the page: search box, Info / Warnings / Errors filters, Clear, Export and Open folder. Every line names the app version (like `V4.19.0`).
   - **"Snipe bot online"** is the bot that posts snipes; it starts with the app. Sniping itself starts at **"Sniper Started"**, and **"Sniper Stopped"** says why in brackets (you pressed Stop, sniping was started again, or the Discord connection closed). A Start that didn't happen says why too ("no Discord token yet", "no Roblox version chosen yet").
   - **"Sniper paused"** and **"Sniper Unpaused"** say why in brackets (after sniping a biome, the pause hotkey, you pressed Resume). A snipe that arrives while paused gets a "Skipping message … the sniper is paused (…); not joined" line, and a message that is read but not joined says why ("no keyword of a biome you snipe", "its link can't be joined").

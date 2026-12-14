@@ -9,7 +9,7 @@ import json
 import os
 from pathlib import Path
 
-SOURCE = Path(os.environ["LOCALAPPDATA"]) / "da-biome-sniffer"
+SOURCE = Path(os.environ["LOCALAPPDATA"]) / "terva"
 TARGET = Path(__file__).resolve().parent.parent / "assets" / "defaults"
 
 # Never shipped, and kept as they are when an update resets someone's setup. Must match main.PERSONAL_SETTINGS.

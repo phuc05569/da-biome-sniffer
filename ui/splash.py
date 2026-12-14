@@ -126,7 +126,7 @@ class Splash:
         p.setPen(QColor(246, 244, 250))
         p.setFont(_font(self.family, 17, QFont.Weight.DemiBold, -0.2))
         p.drawText(QRectF(left, M, W - left - M, 24), Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
-                   "Da Biome Sniffer")
+                   "TERVA")
         p.setPen(QColor(146, 141, 164))
         p.setFont(_font(self.family, 12))
         p.drawText(QRectF(left, M + 24, W - left - M, 20), Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
@@ -246,12 +246,12 @@ class Splash:
                         ("cbWndExtra", ctypes.c_int), ("hInstance", wintypes.HINSTANCE), ("hIcon", wintypes.HICON),
                         ("hCursor", wintypes.HANDLE), ("hbrBackground", wintypes.HBRUSH),
                         ("lpszMenuName", wintypes.LPCWSTR), ("lpszClassName", wintypes.LPCWSTR)]
-        name = f"DaBiomeSnifferSplash{os.getpid()}"
+        name = f"TervaSplash{os.getpid()}"
         wc = WNDCLASSW(lpfnWndProc=ctypes.cast(u32.DefWindowProcW, ctypes.c_void_p).value,
                        hInstance=ctypes.windll.kernel32.GetModuleHandleW(None), lpszClassName=name)
         u32.RegisterClassW(ctypes.byref(wc))
         ex = 0x00080000 | 0x00000008 | 0x00000080 | 0x08000000  # LAYERED, TOPMOST, TOOLWINDOW, NOACTIVATE
-        hwnd = u32.CreateWindowExW(ex, name, "Da Biome Sniffer", 0x80000000, self.pos[0], self.pos[1],  # WS_POPUP
+        hwnd = u32.CreateWindowExW(ex, name, "TERVA", 0x80000000, self.pos[0], self.pos[1],  # WS_POPUP
                                    self.wpx, self.hpx, None, None, wc.hInstance, None)
         if not hwnd:
             return
