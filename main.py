@@ -332,7 +332,7 @@ JOIN_RBX_PUBLIC_PATTERN = re.compile(r'https?://join-rbx\.vexsys\.site/public\?p
 JOIN_RBX_PRIVATE_SHARE_PATTERN = re.compile(r'https?://join-rbx\.vexsys\.site/private\?share_code=([A-Za-z0-9]+)', re.IGNORECASE)
 JOIN_RBX_PRIVATE_SERVER_PATTERN = re.compile(r'https?://join-rbx\.vexsys\.site/private\?placeid=(\d+)&link_code=([A-Za-z0-9\-]+)', re.IGNORECASE)
 
-CURRENT_VERSION = "0.4.1"
+CURRENT_VERSION = "0.4.2"
 IS_BETA_VERSION = False
 BETA_VERSION = "7.1"
 IS_PRE_RELEASE = False
@@ -11053,7 +11053,11 @@ class MainWindow(QMainWindow):
                         threading.Thread(target=self._bring_roblox_to_front, daemon=True, name="RobloxFront").start()
 
                     roblox_running, _ = await self.is_roblox_running()
-                    for _ in range(15):
+                    launcher = getattr(self, "selected_override_version", None) or {}
+                    slow = CONFIG_DATA.get("override_protocol_enabled", False) and (
+                        launcher.get("type") == "bootstrapper" or "strap" in str(launcher.get("path", "")).lower())
+                    # Bloxstrap / Fishstrap / Froststrap check for updates before opening Roblox: give them 30 s, not 4.5 s
+                    for _ in range(100 if slow else 15):
                         if roblox_running:
                             break
                         await asyncio.sleep(0.3)

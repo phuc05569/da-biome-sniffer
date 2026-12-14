@@ -120,7 +120,7 @@ exe = EXE(
     a.binaries,
     a.zipfiles,
     a.datas,
-    name='TERVA V0.4.1',
+    name='TERVA V0.4.2',
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,

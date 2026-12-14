@@ -2706,8 +2706,8 @@ keep = QDialog(window); keep.setProperty("_keep_style", True); kl_ = main.QLabel
 kl_.setStyleSheet("color: #ff5555;"); keep.show(); pump(0.1)
 check("dialogs with their own look (the snake game) are left alone by the app-wide style",
       not keep.property("_ds_dialog") and kl_.styleSheet() != ""); keep.close()
-check("version 0.4.1, no beta label", main.CURRENT_VERSION == "0.4.1" and not main.IS_BETA_VERSION
-      and window.windowTitle() == "TERVA V0.4.1")
+check("version 0.4.2, no beta label", main.CURRENT_VERSION == "0.4.2" and not main.IS_BETA_VERSION
+      and window.windowTitle() == "TERVA V0.4.2")
 check("Roblox version remains user-selected: startup and version picker do not query update service",
       "check_new_roblox_version_on_launch" not in REAL_STARTUP_CHECKS.__code__.co_names
       and "requests" not in main.get_installed_roblox_versions.__code__.co_names)
@@ -4241,7 +4241,7 @@ with mock.patch.object(main, "wait_for_roblox_log", side_effect=lambda path, nee
         mock.patch.object(main, "sniper_active", False), mock.patch.object(window, "RESEND_AFTER_JUMP_BACK", True):
     _r = main.MainWindow._after_join_check(window, "log", 100.0, "new-server", "old-server", "exe", "roblox://snipe", 0)
 check("jump back after Stop sniping: no resend", _r is False and not _sent)
-check("the shipped release notes start fresh: only this version", main.whats_new_markdown().startswith("- Fast joins")
+check("the shipped release notes start fresh: only this version", main.whats_new_markdown().startswith("- Snipes no longer fail")
       and "Also includes" not in main.whats_new_markdown())
 main.CONFIG_DATA["last_seen_version"] = main.CURRENT_VERSION
 with mock.patch.object(main, "WhatsNewDialog") as _wn:
