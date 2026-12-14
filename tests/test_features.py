@@ -4235,7 +4235,7 @@ with mock.patch.object(main, "wait_for_roblox_log", side_effect=lambda path, nee
         mock.patch.object(main, "sniper_active", False), mock.patch.object(window, "RESEND_AFTER_JUMP_BACK", True):
     _r = main.MainWindow._after_join_check(window, "log", 100.0, "new-server", "old-server", "exe", "roblox://snipe", 0)
 check("jump back after Stop sniping: no resend", _r is False and not _sent)
-check("the shipped release notes start fresh: only this version", main.whats_new_markdown().startswith("## ")
+check("the shipped release notes start fresh: only this version", main.whats_new_markdown().startswith("- Fast joins")
       and "Also includes" not in main.whats_new_markdown())
 main.CONFIG_DATA["last_seen_version"] = main.CURRENT_VERSION
 with mock.patch.object(main, "WhatsNewDialog") as _wn:
