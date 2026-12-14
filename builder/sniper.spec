@@ -8,6 +8,8 @@ a = Analysis(
     binaries=[],
     datas=[
         ('app_logo.png', '.'),
+        ('../assets/brand/terva-mark-light.png', '.'),  # title bar mark (dark themes)
+        ('../assets/brand/terva-mark-dark.png', '.'),  # title bar mark (Light theme)
         ('ervi.png', '.'),
         ('vex.png', '.'),
         ('yeswe.png', '.'),

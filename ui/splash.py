@@ -115,13 +115,10 @@ class Splash:
         p.fillPath(card, QColor(21, 19, 29, 205 if self.blurred else 255))
         p.setPen(QPen(QColor(255, 255, 255, 26), 1))
         p.drawPath(card)
-        if not self.logo.isNull():
-            clip = QPainterPath()
-            clip.addRoundedRect(QRectF(M, M, LOGO, LOGO), 11, 11)
-            p.save()
-            p.setClipPath(clip)
-            p.drawImage(QRectF(M, M, LOGO, LOGO), self.logo)  # already the exact pixel size: no rescale blur
-            p.restore()
+        if not self.logo.isNull():  # the bare mark, centred in its square (no tile behind it)
+            dpr = self.logo.devicePixelRatio() or 1.0
+            w, h = self.logo.width() / dpr, self.logo.height() / dpr
+            p.drawImage(QRectF(M + (LOGO - w) / 2, M + (LOGO - h) / 2, w, h), self.logo)
         left = M + LOGO + 14
         p.setPen(QColor(246, 244, 250))
         p.setFont(_font(self.family, 17, QFont.Weight.DemiBold, -0.2))

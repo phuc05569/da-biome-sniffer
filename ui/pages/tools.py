@@ -199,11 +199,10 @@ class TokenGuideDialog(QDialog):
 
 
 def _app_header(title, caption):
-    """Logo tile + title + one caption line: the top of the update and What's new panels."""
+    """Logo mark + title + one caption line: the top of the update and What's new panels."""
     import os
     import sys
-    from PyQt6.QtGui import QPainter, QPainterPath, QPixmap
-    from PyQt6.QtCore import QRectF
+    from PyQt6.QtGui import QPixmap
     box = QWidget()
     row = QHBoxLayout(box)
     row.setContentsMargins(0, 0, 0, 0)
@@ -211,29 +210,21 @@ def _app_header(title, caption):
     size = T.px(44)
     from ui.splash import smooth_logo
     root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-    path = os.path.join(getattr(sys, "_MEIPASS", root), "app_logo.png")
+    name = "terva-mark-dark.png" if T.colors()["light"] else "terva-mark-light.png"  # bare mark, no tile
+    path = os.path.join(getattr(sys, "_MEIPASS", root), name)
     if not os.path.exists(path):
-        path = os.path.join(root, "builder", "app_logo.png")
+        path = os.path.join(root, "assets", "brand", name)
     from PyQt6.QtWidgets import QApplication
     screen = QApplication.primaryScreen()
     dpr = screen.devicePixelRatio() if screen else 1.0
     logo = QPixmap.fromImage(smooth_logo(path, round(size * dpr)))  # shrunk in steps: sharp, not pixelated
     if not logo.isNull():
         logo.setDevicePixelRatio(dpr)
-        tile = QPixmap(round(size * dpr), round(size * dpr))
-        tile.setDevicePixelRatio(dpr)
-        tile.fill(Qt.GlobalColor.transparent)
-        p = QPainter(tile)
-        p.setRenderHint(QPainter.RenderHint.Antialiasing)
-        p.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
-        clip = QPainterPath()
-        clip.addRoundedRect(QRectF(0, 0, size, size), size * 0.25, size * 0.25)
-        p.setClipPath(clip)
-        p.drawPixmap(0, 0, logo)
-        p.end()
+        tile = logo
         icon = QLabel()
         icon.setPixmap(tile)
         icon.setFixedSize(size, size)
+        icon.setAlignment(Qt.AlignmentFlag.AlignCenter)
         row.addWidget(icon, 0, Qt.AlignmentFlag.AlignTop)
     text = QVBoxLayout()
     text.setSpacing(T.px(2))

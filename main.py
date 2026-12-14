@@ -1639,7 +1639,9 @@ def splash(text=None, progress=None, land=True):
         dpr = screen.devicePixelRatio() if screen else 1.0
         centre = screen.geometry().center() if screen else QPoint(0, 0)
         here = os.path.dirname(os.path.abspath(__file__))
-        logo = APP_LOGO if os.path.exists(APP_LOGO) else os.path.join(here, "builder", "app_logo.png")
+        logo = resource_path("terva-mark-light.png")  # the bare mark: the loading card is always dark
+        if not os.path.exists(logo):
+            logo = os.path.join(here, "assets", "brand", "terva-mark-light.png")
         font = resource_path(os.path.join("fonts", "Inter.ttf"))
         if not os.path.exists(font):
             font = os.path.join(here, "builder", "fonts", "Inter.ttf")
@@ -18303,9 +18305,21 @@ class MainWindow(QMainWindow):
         row.setContentsMargins(DS.px(12), 0, 0, 0)
         row.setSpacing(DS.SPACE["s"] + 2)
         logo = QLabel()
-        size = DS.px(24)
-        logo.setPixmap(rounded_square_pixmap(APP_LOGO, size, 6))
-        logo.setFixedSize(size, size)
+
+        def paint_mark():  # the bare TERVA mark (no tile), dark on the Light theme so it stays visible
+            name = "terva-mark-dark.png" if DS.colors()["light"] else "terva-mark-light.png"
+            path = resource_path(name)
+            if not os.path.exists(path):
+                path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "brand", name)
+            dpr = logo.devicePixelRatioF() or 1.0
+            pix = QPixmap(path).scaledToHeight(round(DS.px(26) * dpr), Qt.TransformationMode.SmoothTransformation)
+            pix.setDevicePixelRatio(dpr)
+            logo.setPixmap(pix)
+            logo.setFixedSize(round(pix.width() / dpr), round(pix.height() / dpr))
+
+        paint_mark()
+        logo.setProperty("_ds", True)  # re-tinted on theme changes
+        logo.restyle = paint_mark
         logo.mousePressEvent = lambda event: self.open_snake_game()  # the hidden snake game, moved from the title bar
         row.addWidget(logo, 0, Qt.AlignmentFlag.AlignVCenter)
         version = f"v{CURRENT_VERSION}" + (f" · beta {BETA_VERSION}" if IS_BETA_VERSION else "")

@@ -1,6 +1,7 @@
 """Draw the flat TERVA logo files (run from builder/: python make_logo.py).
 
 Mark only (no text): app icon, exe icon, tray, title bar, notifications, Discord app icon.
+TERVA text alone: the app name in the title bar, loading card and About.
 Mark + TERVA text: README header and other big spaces where the name isn't written next to it.
 All shapes are flat polygons on a 1536x1024 design grid, drawn 4x larger and scaled down for smooth edges.
 """
@@ -39,7 +40,7 @@ def _r_bowl(d, color, s):
     d.rounded_rectangle([750 * s, 700 * s, 801 * s, 717 * s], radius=4 * s, fill=(0, 0, 0, 0))
 
 
-def draw(box, text, color, bg=None, size=None, pad=0.08, radius=0.22):
+def draw(box, text, color, bg=None, size=None, pad=0.08, radius=0.22, mark=True):
     """The logo cropped to `box` (design coordinates) with padding; optionally on a rounded tile `bg`."""
     x0, y0, x1, y1 = box
     w, h = x1 - x0, y1 - y0
@@ -56,9 +57,10 @@ def draw(box, text, color, bg=None, size=None, pad=0.08, radius=0.22):
     def poly(points, c):
         ld.polygon([((x + ox) * SS, (y + oy) * SS) for x, y in points], fill=c)
 
-    for p in MARK:
-        poly(p, color)
-    poly(SLAB, PURPLE)
+    if mark:
+        for p in MARK:
+            poly(p, color)
+        poly(SLAB, PURPLE)
     if text:
         for p in TEXT:
             poly(p, color)
@@ -70,12 +72,12 @@ def draw(box, text, color, bg=None, size=None, pad=0.08, radius=0.22):
                              fill=(0, 0, 0, 0))
         layer = Image.alpha_composite(layer, bowl)
     big = Image.alpha_composite(big, layer)
-    out = big.resize((int(cw), int(ch)), Image.LANCZOS)
-    return out.resize(size, Image.LANCZOS) if size else out
+    return big.resize(size or (int(cw), int(ch)), Image.LANCZOS)
 
 
 MARK_BOX = (552, 287, 1024, 622)
 FULL_BOX = (400, 287, 1152, 760)
+TEXT_BOX = (400, TOP, 1152, BOT)
 
 if __name__ == "__main__":
     art = HERE.parent / "assets" / "brand"
@@ -83,6 +85,7 @@ if __name__ == "__main__":
     for name, color in (("light", WHITE), ("dark", INK)):  # light = for dark backgrounds
         draw(MARK_BOX, False, color).save(art / f"terva-mark-{name}.png")
         draw(FULL_BOX, True, color).save(art / f"terva-logo-{name}.png")
+        draw(TEXT_BOX, True, color, pad=0, mark=False, size=(752 * 2, 77 * 2)).save(art / f"terva-text-{name}.png")
     tile = draw(MARK_BOX, False, WHITE, bg=TILE, pad=0.2, size=(512, 512))
     tile.save(HERE / "app_logo.png")
     tile.save(HERE / "app_logo.ico", sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)])
