@@ -116,7 +116,7 @@ exe = EXE(
     a.binaries,
     a.zipfiles,
     a.datas,
-    name='Da Biome Sniffer V4.19.7',
+    name='Da Biome Sniffer V4.19.8',
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,

@@ -949,7 +949,8 @@ BUNDLED = ["assets/snipermeow_channels.json", "assets/globalmeow_channels.json"]
 check("version icons and channel warnings are bundled into the EXE; vex and yeswe Credits pictures too",
       all((ROOT / f).exists() and f"'../{f}'" in SPEC for f in BUNDLED)
       and all(f"('{n}', '.')" in SPEC and (ROOT / "builder" / n).exists() for n in ("vex.png", "yeswe.png"))
-      and "\"vexsyx\")" in SOURCE and "\"the2727\"))" in SOURCE)
+      and "github.com/vexsyx" in SOURCE and "github.com/the2727" in SOURCE
+      and "discord.com/users/1018875765565177976" in SOURCE and "roblox.com/users/551612000" in SOURCE)
 toggled = []
 saved = dict(main.CONFIG_DATA)
 main.CONFIG_DATA.update({"open_roblox_toggle": False, "stop_sniper_toggle": False, "toggle_sniper_toggle": True,
@@ -2705,8 +2706,8 @@ keep = QDialog(window); keep.setProperty("_keep_style", True); kl_ = main.QLabel
 kl_.setStyleSheet("color: #ff5555;"); keep.show(); pump(0.1)
 check("dialogs with their own look (the snake game) are left alone by the app-wide style",
       not keep.property("_ds_dialog") and kl_.styleSheet() != ""); keep.close()
-check("version 4.19.7, no beta label", main.CURRENT_VERSION == "4.19.7" and not main.IS_BETA_VERSION
-      and window.windowTitle() == "Da Biome Sniffer V4.19.7")
+check("version 4.19.8, no beta label", main.CURRENT_VERSION == "4.19.8" and not main.IS_BETA_VERSION
+      and window.windowTitle() == "Da Biome Sniffer V4.19.8")
 check("Roblox version remains user-selected: startup and version picker do not query update service",
       "check_new_roblox_version_on_launch" not in REAL_STARTUP_CHECKS.__code__.co_names
       and "requests" not in main.get_installed_roblox_versions.__code__.co_names)

@@ -313,7 +313,7 @@ JOIN_RBX_PUBLIC_PATTERN = re.compile(r'https?://join-rbx\.vexsys\.site/public\?p
 JOIN_RBX_PRIVATE_SHARE_PATTERN = re.compile(r'https?://join-rbx\.vexsys\.site/private\?share_code=([A-Za-z0-9]+)', re.IGNORECASE)
 JOIN_RBX_PRIVATE_SERVER_PATTERN = re.compile(r'https?://join-rbx\.vexsys\.site/private\?placeid=(\d+)&link_code=([A-Za-z0-9\-]+)', re.IGNORECASE)
 
-CURRENT_VERSION = "4.19.7"
+CURRENT_VERSION = "4.19.8"
 IS_BETA_VERSION = False
 BETA_VERSION = "7.1"
 IS_PRE_RELEASE = False
@@ -17379,11 +17379,21 @@ class MainWindow(QMainWindow):
             layout.addWidget(info_frame)
             return frame
 
-        # Sol Sniper V3's authors: this app was rebuilt from their open-source code.
-        for img, name, quote, gh in (("vex.png", "vex", "Creator of Sol Sniper V3, which Da Biome Sniffer was rebuilt from", "vexsyx"),
-                                     ("yeswe.png", "yeswe", "Sol Sniper V3 contributor", "the2727")):
-            scroll_layout.addWidget(create_profile_card(resource_path(img), name, quote,
-                                    [create_svg_icon(GITHUB_SVG, f"https://github.com/{gh}", gh, "github")]))
+        # Sol Sniper V3's authors: this app was rebuilt from their open-source code (their links as in Sol Sniper V3).
+        vex_icons = [
+            create_svg_icon(DISCORD_SVG, "https://discord.com/users/1018875765565177976", "vex.sys", "discord"),
+            create_svg_icon(ROBLOX_SVG, "https://www.roblox.com/users/682980257/profile", "vex_coder", "roblox"),
+            create_svg_icon(GITHUB_SVG, "https://github.com/vexsyx", "vexsyx", "github"),
+        ]
+        scroll_layout.addWidget(create_profile_card(
+            resource_path("vex.png"), "vex", "Creator of Sol Sniper V3, which Da Biome Sniffer was rebuilt from", vex_icons))
+        yeswe_icons = [
+            create_svg_icon(DISCORD_SVG, "https://discord.com/users/463575384961581066", "yeswe", "discord"),
+            create_svg_icon(ROBLOX_SVG, "https://www.roblox.com/users/551612000/profile", "or472", "roblox"),
+            create_svg_icon(GITHUB_SVG, "https://github.com/the2727", "the2727", "github"),
+        ]
+        scroll_layout.addWidget(create_profile_card(
+            resource_path("yeswe.png"), "yeswe", "Sol Sniper V3 contributor", yeswe_icons))
 
         ervi_icons = [
             create_svg_icon(DISCORD_SVG, "https://discord.com/users/903613593889677333", "ervi.img", "discord"),

@@ -1,7 +1,7 @@
-# Da Biome Sniffer 4.19.7
+# Da Biome Sniffer 4.19.8
 
 ## Changed
 
+- **Credits.** The vex and yeswe cards on About have their Discord, Roblox and GitHub buttons again.
 - **No Bloxstrap needed for the TRUE / BAIT check.** It reads the biome Sol's RNG writes into Roblox's log, so it
-  works with plain Roblox too. When no biome shows up, the card now says "Roblox never showed the biome" instead of
-  asking about Bloxstrap.
+  works with plain Roblox too.
