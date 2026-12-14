@@ -3,14 +3,13 @@ requests
 PyQt6
 psutil
 discord.py-self
+disnake  # the snipe bot (separate from discord.py-self, which only supports user accounts)
 aiohttp
 pyautogui
 pynput
-websockets
 pyperclip
 
 # Windows-specific (toast notifications and Win32 API)
-win11toast; sys_platform == 'win32'
 pywin32; sys_platform == 'win32'
 
 # macOS-specific (Quartz, Foundation, etc.)

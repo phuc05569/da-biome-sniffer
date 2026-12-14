@@ -1,1 +1,14 @@
 .vscode
+builder/bot_token.txt
+__pycache__/
+builder/build/
+builder/dist/
+builder/dist-v*/
+
+# experiment outputs (may hold Roblox session data)
+docs/experiments/*.json
+builder/*.log
+
+# private work notes (kept locally only)
+docs/
+CODING_EXPERIENCE.md

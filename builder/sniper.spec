@@ -7,8 +7,26 @@ a = Analysis(
     pathex=[],
     binaries=[],
     datas=[
-        ('snipercat.png', '.'),
-        ('snipercat.ico', '.'),
+        ('app_logo.png', '.'),
+        ('ervi.png', '.'),
+        ('vex.png', '.'),
+        ('yeswe.png', '.'),
+        ('biome_icons', 'biome_icons'),
+        ('biome_art', 'biome_art'),
+        ('fonts', 'fonts'),
+        ('wallpapers', 'wallpapers'),  # 4 free Unsplash photos + CREDITS.txt  # the 6 bundled UI fonts + their OFL licenses
+        # channel-warning lists and pictures, shipped instead of fetched from GitHub
+        ('../assets/snipermeow_channels.json', '.'),
+        ('../assets/globalmeow_channels.json', '.'),
+        ('../assets/notify.mp3', '.'),  # the notification sound (the supplied MP3, unchanged)
+        ('../RELEASE_NOTES.md', '.'),  # "What's new" after an update
+        ('../assets/defaults', 'defaults'),  # the setup every install starts with (builder/make_defaults.py)
+        ('../ui/BOOTSTRAP-ICONS-LICENSE.txt', '.'),  # MIT license of the sidebar icons
+        ('../assets/roblox.png', '.'),
+        ('../assets/windows_store.png', '.'),
+        ('../assets/bloxstrap.png', '.'),
+        ('../assets/fishstrap.png', '.'),
+    ] + ([('bot_token.txt', '.')] if __import__('os').path.exists('bot_token.txt') else []) + [
     ],
     hiddenimports=[
         'PyQt6.QtSvg',
@@ -19,10 +37,6 @@ a = Analysis(
         'PIL.Image',
         'PIL.ImageGrab',
         'PIL.ImageOps',
-        'websockets.legacy.client',
-        'websockets.legacy.server',
-        'websockets.sync.client',
-        'win11toast',
     ],
     hookspath=[],
     hooksconfig={},
@@ -102,7 +116,7 @@ exe = EXE(
     a.binaries,
     a.zipfiles,
     a.datas,
-    name='Sol Sniper V3.0.0 [BETA 7.1]',
+    name='Da Biome Sniffer V4.19.7',
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
@@ -113,6 +127,8 @@ exe = EXE(
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
-    icon='snipercat.ico',
+    icon='app_logo.ico',
+    version='version.txt',
+    uac_admin=True,  # always runs as administrator; Roblox and links are still started as the user
     onefile=True,
 )

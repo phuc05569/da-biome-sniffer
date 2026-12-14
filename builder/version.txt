@@ -1,7 +1,7 @@
 VSVersionInfo(
   ffi=FixedFileInfo(
-    filevers=(3, 0, 0, 0),
-    prodvers=(3, 0, 0, 0),
+    filevers=(4, 19, 7, 0),
+    prodvers=(4, 19, 7, 0),
     mask=0x3f,
     flags=0x0,
     OS=0x40004,
@@ -14,14 +14,14 @@ VSVersionInfo(
       StringTable(
         '040904B0',
         [
-          StringStruct('CompanyName', 'Sol\'s Sniper'),
-          StringStruct('FileDescription', 'Sol Sniper - Private Server Sniper'),
-          StringStruct('FileVersion', '3.0.0-beta7.1'),
-          StringStruct('InternalName', 'Sol Sniper'),
-          StringStruct('OriginalFilename', 'Sol Sniper.exe'),
-          StringStruct('ProductName', 'Sol Sniper'),
-          StringStruct('ProductVersion', '3.0.0-beta7.1'),
-          StringStruct(u'LegalCopyright', u'Copyright © 2025 Sol\'s Sniper')
+          StringStruct('CompanyName', 'phuc05569'),
+          StringStruct('FileDescription', 'Da Biome Sniffer - Sol\'s RNG server sniper'),
+          StringStruct('FileVersion', '4.19.7'),
+          StringStruct('InternalName', 'Da Biome Sniffer'),
+          StringStruct('OriginalFilename', 'Da Biome Sniffer.exe'),
+          StringStruct('ProductName', 'Da Biome Sniffer'),
+          StringStruct('ProductVersion', '4.19.7'),
+          StringStruct(u'LegalCopyright', u'Da Biome Sniffer © 2026 phuc05569. GPL-3.0')
         ]
       )
     ]),
