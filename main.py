@@ -272,6 +272,7 @@ KEYWORDS_FILE = SETTINGS_DIR / "keywords.json"
 SERVERS_FILE = SETTINGS_DIR / "servers.json"
 CONFIG_FILE = SETTINGS_DIR / "sniper_config.ini"
 SETTINGS_FILE = SETTINGS_DIR / "settings.json"
+PRESENCE_PAUSED_FILE = SETTINGS_DIR / "presence_paused"  # exists while sniping is paused (for the presence helper)
 PRESENCE_PUBLIC_FILE = SETTINGS_DIR / "presence_public.txt"  # public servers TERVA joined: Discord's Join button
 DATA_FILE = SETTINGS_DIR / "currentKeyword.json"
 LOGS_DIR = SETTINGS_DIR / "logs"
@@ -7676,7 +7677,8 @@ class MainWindow(QMainWindow):
         self.notifier.default_icon = _biome_icon_path("_default")  # the app's compass icon on every card without a biome picture
         BIOME_RESULT_CALLBACKS.append(self._on_biome_result)  # true / bait after each join (see _watch_biome)
         self.presence = discord_presence.Presence(  # Discord status; Discord clears it by itself when the app closes
-            lambda: str(latest_roblox_log() or "") or None, lambda: bool(CONFIG_DATA.get("discord_presence", True)))
+            lambda: str(latest_roblox_log() or "") or None, lambda: bool(CONFIG_DATA.get("discord_presence", True)),
+            paused=lambda: sniper_paused, version=CURRENT_VERSION)
         if not IN_TESTS:  # tests never talk to the real Discord
             self._start_presence()
         self.url_cache = URLCache(ttl_seconds=60)
@@ -9826,6 +9828,19 @@ class MainWindow(QMainWindow):
         if not RUNNING_AS_ADMIN:
             self.presence.start()
             return
+
+        def mirror_pause():  # the helper is another process: it sees the pause through a file
+            try:
+                if sniper_paused:
+                    PRESENCE_PAUSED_FILE.touch()
+                else:
+                    PRESENCE_PAUSED_FILE.unlink(missing_ok=True)
+            except OSError:
+                pass
+        mirror_pause()
+        self._presence_pause_timer = QTimer(self)
+        self._presence_pause_timer.timeout.connect(mirror_pause)
+        self._presence_pause_timer.start(2000)
         try:
             PRESENCE_PUBLIC_FILE.write_text("", encoding="utf-8")  # public servers from earlier runs are gone
         except OSError:
@@ -19071,7 +19086,8 @@ if __name__ == "__main__":
         logging.basicConfig(filename=str(SETTINGS_DIR / "logs" / "rich-presence.log"), filemode="w", level=logging.INFO,
                             format="%(asctime)s - %(message)s")
         discord_presence.run_helper(lambda: str(latest_roblox_log() or "") or None, SETTINGS_FILE,
-                                    PRESENCE_PUBLIC_FILE, lambda: psutil.pid_exists(parent))
+                                    PRESENCE_PUBLIC_FILE, lambda: psutil.pid_exists(parent),
+                                    str(PRESENCE_PAUSED_FILE), CURRENT_VERSION)
         sys.exit(0)
     finish_update_from_argv()  # before anything else: the old copy may still be closing
     if another_copy_running():  # opened again (e.g. while the first copy was still loading): show that one instead

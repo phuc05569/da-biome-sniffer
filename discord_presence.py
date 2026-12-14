@@ -18,6 +18,7 @@ import requests
 
 APP_ID = "1578191748172095548"  # the TERVA application on Discord (its name and icon show on profiles)
 SOLS_PLACE_ID = "15532962292"
+TERVA_ICON = "https://raw.githubusercontent.com/phuc05569/terva/biome-icons/terva.png"  # the transparent TERVA icon
 CHECK_SECONDS = 3.0
 RECONNECT_SECONDS = 15.0
 _RPC = re.compile(r"\[BloxstrapRPC\] (\{.*\})\s*$")
@@ -72,28 +73,24 @@ def _stamp(text):
         return None
 
 
-def build_activity(state, public_jobs=(), image=roblox_image_url):
+def build_activity(state, public_jobs=(), image=roblox_image_url, paused=False, version=""):
     """What Discord shows, or None when you aren't in Sol's RNG."""
     if state.get("place") != SOLS_PLACE_ID:
         return None
     rpc = state.get("rpc") or {}
     large, small = rpc.get("largeImage") or {}, rpc.get("smallImage") or {}
     biome = str(large.get("hoverText") or "").strip()
-    activity = {"details": "Playing Sol's RNG", "assets": {}}
+    activity = {"details": "TERVA paused" if paused else "Playing Sol's RNG",
+                "assets": {"small_image": TERVA_ICON, "small_text": f"TERVA {version}".strip()}}
     if rpc.get("state"):
         activity["state"] = str(rpc["state"])[:128]
     if state.get("joined"):
         activity["timestamps"] = {"start": state["joined"]}
-    big = image(large.get("assetId"))
+    big = image(large.get("assetId"))  # the game's own (official) biome picture
     if big:
         activity["assets"]["large_image"] = big
         if biome:
             activity["assets"]["large_text"] = f"Currently in {biome.upper()} biome"
-    tiny = image(small.get("assetId"))
-    if tiny:
-        activity["assets"]["small_image"] = tiny
-        if small.get("hoverText"):
-            activity["assets"]["small_text"] = str(small["hoverText"])[:128]
     if not activity["assets"]:
         del activity["assets"]
     job = state.get("job")
@@ -159,8 +156,8 @@ class DiscordPipe:
 class Presence:
     """Runs in the background: reads the newest Roblox log every few seconds and keeps Discord up to date."""
 
-    def __init__(self, latest_log, enabled, pipe=None):
-        self.latest_log, self.enabled = latest_log, enabled  # callables: the log path, and the Settings switch
+    def __init__(self, latest_log, enabled, pipe=None, paused=lambda: False, version=""):
+        self.latest_log, self.enabled, self.paused, self.version = latest_log, enabled, paused, version  # callables: the log path, and the Settings switch
         self.pipe = pipe or DiscordPipe()
         self.public_jobs = set()
         self.state, self._path, self._offset = None, None, 0
@@ -187,7 +184,7 @@ class Presence:
             self._send(None)
             return
         self._read_new()
-        self._send(build_activity(self.state or {}, self.public_jobs))
+        self._send(build_activity(self.state or {}, self.public_jobs, paused=self.paused(), version=self.version))
 
     def _read_new(self):
         path = self.latest_log()
@@ -232,7 +229,7 @@ class Presence:
             self._retry_at = time.monotonic() + RECONNECT_SECONDS
 
 
-def run_helper(latest_log, settings_file, public_file, parent_alive):
+def run_helper(latest_log, settings_file, public_file, parent_alive, paused_file=None, version=""):
     """The presence as its own small process with normal rights: Discord ignores programs running as administrator,
     and TERVA always runs as administrator. Reads the Settings switch and the public servers from files."""
     def enabled():
@@ -242,7 +239,7 @@ def run_helper(latest_log, settings_file, public_file, parent_alive):
         except (OSError, ValueError):
             return True
 
-    p = Presence(latest_log, enabled)
+    p = Presence(latest_log, enabled, paused=lambda: bool(paused_file) and os.path.exists(paused_file), version=version)
     logging.info(f"Discord Rich Presence helper started; Roblox log: {latest_log()}; on: {enabled()}")
     while parent_alive():
         try:

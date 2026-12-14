@@ -33,10 +33,15 @@ check("the log gives the server, the join time and the game's presence",
 
 act = dp.build_activity(state, image=fake_image)
 check('hover on the biome picture says "Currently in STARFALL biome"',
-      act["assets"]["large_text"] == "Currently in STARFALL biome" and act["assets"]["large_image"] == "https://img/starfall.png")
-check("the game's status line and the small picture are shown",
+      act["assets"]["large_text"] == "Currently in STARFALL biome")
+check("the official Roblox picture of the biome is used",
+      dp.build_activity(state, image=fake_image)["assets"]["large_image"] == "https://img/starfall.png")
+act = dp.build_activity(state, image=fake_image, version="0.4.1")
+check("the game's status line, and the TERVA icon with its version in the small circle",
       act["state"] == 'Equipped "Celestial"' and act["details"] == "Playing Sol's RNG"
-      and act["assets"]["small_image"] == "https://img/small.png" and act["timestamps"]["start"] == 1797212789)
+      and act["assets"]["small_image"] == dp.TERVA_ICON and act["assets"]["small_text"] == "TERVA 0.4.1"
+      and act["timestamps"]["start"] == 1797212789)
+check('paused sniping shows "TERVA paused"', dp.build_activity(state, image=fake_image, paused=True)["details"] == "TERVA paused")
 check("no Join button for a server not known to be public (private links are never shared)", "buttons" not in act)
 act = dp.build_activity(state, public_jobs={JOB}, image=fake_image)
 check("Join button for a public server the app joined",
@@ -95,7 +100,7 @@ with open(public, "w") as f:
     f.write(JOB + "\n")
 helper_pipe, runs = FakePipe(), iter([True, False])
 real_presence = dp.Presence
-dp.Presence = lambda latest, enabled: real_presence(latest, enabled, pipe=helper_pipe)
+dp.Presence = lambda latest, enabled, **kw: real_presence(latest, enabled, pipe=helper_pipe, **kw)
 dp.CHECK_SECONDS = 0
 dp.run_helper(lambda: log, settings, public, lambda: next(runs))
 dp.Presence = real_presence
