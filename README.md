@@ -1,8 +1,9 @@
 <div align="center">
 
-<img src="builder/app_logo.png" width="80" height="80">
-
-# TERVA
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/brand/terva-logo-light.png">
+  <img src="assets/brand/terva-logo-dark.png" alt="TERVA" width="320">
+</picture>
 
 A Windows app for Sol's RNG (Roblox). It watches Discord channels for biome posts with server links and joins the
 server for you, as fast as possible.
