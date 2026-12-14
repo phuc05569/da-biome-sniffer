@@ -1,4 +1,4 @@
-# Da Biome Sniffer 4.19.8
+# Da Biome Sniffer 4.19.9
 
 - Fast joins: the snipe link goes straight to the Roblox you already have open, with no restart.
 - TRUE / BAIT: after joining, it checks the biome in the server and tells you.

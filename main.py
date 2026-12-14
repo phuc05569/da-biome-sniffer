@@ -313,7 +313,7 @@ JOIN_RBX_PUBLIC_PATTERN = re.compile(r'https?://join-rbx\.vexsys\.site/public\?p
 JOIN_RBX_PRIVATE_SHARE_PATTERN = re.compile(r'https?://join-rbx\.vexsys\.site/private\?share_code=([A-Za-z0-9]+)', re.IGNORECASE)
 JOIN_RBX_PRIVATE_SERVER_PATTERN = re.compile(r'https?://join-rbx\.vexsys\.site/private\?placeid=(\d+)&link_code=([A-Za-z0-9\-]+)', re.IGNORECASE)
 
-CURRENT_VERSION = "4.19.8"
+CURRENT_VERSION = "4.19.9"
 IS_BETA_VERSION = False
 BETA_VERSION = "7.1"
 IS_PRE_RELEASE = False

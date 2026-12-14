@@ -2706,8 +2706,8 @@ keep = QDialog(window); keep.setProperty("_keep_style", True); kl_ = main.QLabel
 kl_.setStyleSheet("color: #ff5555;"); keep.show(); pump(0.1)
 check("dialogs with their own look (the snake game) are left alone by the app-wide style",
       not keep.property("_ds_dialog") and kl_.styleSheet() != ""); keep.close()
-check("version 4.19.8, no beta label", main.CURRENT_VERSION == "4.19.8" and not main.IS_BETA_VERSION
-      and window.windowTitle() == "Da Biome Sniffer V4.19.8")
+check("version 4.19.9, no beta label", main.CURRENT_VERSION == "4.19.9" and not main.IS_BETA_VERSION
+      and window.windowTitle() == "Da Biome Sniffer V4.19.9")
 check("Roblox version remains user-selected: startup and version picker do not query update service",
       "check_new_roblox_version_on_launch" not in REAL_STARTUP_CHECKS.__code__.co_names
       and "requests" not in main.get_installed_roblox_versions.__code__.co_names)
