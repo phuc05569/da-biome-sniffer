@@ -89,7 +89,7 @@ if __name__ == "__main__":
     # Square icons for Discord and other profile pictures (they round the corners themselves): even space all round.
     sq = draw(MARK_BOX, False, WHITE, bg=TILE, pad=0.22, radius=0, size=(1024, 1024))
     sq.save(art / "terva-icon-square.png")
-    draw(MARK_BOX, False, WHITE, pad=0.22, bg=(0, 0, 0, 0), radius=0, size=(1024, 1024)).save(art / "terva-icon-square-clear.png")
+    draw(MARK_BOX, False, WHITE, pad=0.22, bg=(0, 0, 0, 0), radius=0, size=(1024, 1024)).save(art / "terva-icon-square-transparent.png")
     tile = draw(MARK_BOX, False, WHITE, bg=TILE, pad=0.2, size=(512, 512))
     tile.save(HERE / "app_logo.png")
     tile.save(HERE / "app_logo.ico", sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)])
