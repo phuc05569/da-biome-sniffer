@@ -15,6 +15,7 @@ import requests
 import app_updates
 from app_updates import check_for_update, download_update
 import roblox_speed
+import discord_presence
 import urllib.request
 from urllib.parse import urlparse, parse_qs
 import tempfile
@@ -405,6 +406,7 @@ CONFIG_DATA = {
     "notif_duration": 8,  # seconds a notification stays on screen
     "notif_transparency": 0,  # notification card transparency (%) — 0 = default look, 100 = most see-through readable
     "notif_blur": 50,  # notification card backdrop blur (%) — 0 = off, 1-50 = standard blur, 51-100 = heavier frost
+    "discord_presence": True,  # show "Playing TERVA" with your Sol's RNG biome on your Discord profile
     "dnd": False,  # Do Not Disturb: no notifications, no sound (sniping continues)
     "quiet_hours_enabled": False,  # quiet hours: notifications stay, sound is muted
     "quiet_start": "23:00",
@@ -7673,6 +7675,10 @@ class MainWindow(QMainWindow):
         self.notifier.paused = lambda: sniper_paused  # paused: silent, and no new snipe cards
         self.notifier.default_icon = _biome_icon_path("_default")  # the app's compass icon on every card without a biome picture
         BIOME_RESULT_CALLBACKS.append(self._on_biome_result)  # true / bait after each join (see _watch_biome)
+        self.presence = discord_presence.Presence(  # Discord status; Discord clears it by itself when the app closes
+            lambda: str(latest_roblox_log() or "") or None, lambda: bool(CONFIG_DATA.get("discord_presence", True)))
+        if not IN_TESTS:  # tests never talk to the real Discord
+            self.presence.start()
         self.url_cache = URLCache(ttl_seconds=60)
         self.keyword_matcher = KeywordMatcher(KEYWORDS_FILE)
         self.RAW_VERSION_STR = RAW_VERSION_STR
@@ -9641,6 +9647,13 @@ class MainWindow(QMainWindow):
         self.perm_results.setTextFormat(Qt.TextFormat.PlainText)
         perm_row.layout().itemAt(0).layout().addWidget(self.perm_results)  # under the row's description
         d.row("Open links in the Discord app", "Instead of the browser.", self.use_discord_app_in_notifs_cb)
+        self.presence_cb = QCheckBox()
+        self.presence_cb.setChecked(bool(CONFIG_DATA.get("discord_presence", True)))
+        self.presence_cb.toggled.connect(
+            lambda on: (CONFIG_DATA.__setitem__("discord_presence", bool(on)), save_settings()))
+        d.row("Show on my Discord profile", "While you play Sol's RNG: your biome, the game's status line, and a Join "
+              "button for public servers. Turn off Bloxstrap's or Froststrap's Discord status to avoid two.",
+              self.presence_cb)
         page.add("Discord", d)
 
         # Miscellaneous
@@ -11049,6 +11062,9 @@ class MainWindow(QMainWindow):
                     logging.info(f"Detected {matched_category}, keyword: {detected_keyword} (auto join off, not joining)")
                 if isinstance(snipe_info, dict):
                     snipe_info["join_uri"] = uri  # Rejoin uses exactly what the snipe used
+                    public = re.search(r"gameInstanceId=([0-9a-fA-F-]+)", uri or "")
+                    if public:  # a public server: Discord may show a Join button for it (never for private links)
+                        self.presence.public_jobs.add(public.group(1).lower())
                 if isinstance(snipe_info, dict):  # for the History page
                     snipe_info["joined"] = bool(auto_join and roblox_running)
                     save_snipe_history()
