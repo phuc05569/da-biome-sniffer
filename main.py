@@ -19068,6 +19068,8 @@ class DiscordClient(discord.Client):
 if __name__ == "__main__":
     if "--presence" in sys.argv:  # the Discord status helper (see _start_presence): no window, ends with TERVA
         parent = int(sys.argv[sys.argv.index("--presence") + 1])
+        logging.basicConfig(filename=str(SETTINGS_DIR / "logs" / "rich-presence.log"), filemode="w", level=logging.INFO,
+                            format="%(asctime)s - %(message)s")
         discord_presence.run_helper(lambda: str(latest_roblox_log() or "") or None, SETTINGS_FILE,
                                     PRESENCE_PUBLIC_FILE, lambda: psutil.pid_exists(parent))
         sys.exit(0)

@@ -123,6 +123,7 @@ class DiscordPipe:
             except OSError:
                 continue
         else:
+            logging.info("Discord status: Discord isn't open (no pipe found)")
             return False
         try:
             self.pipe.write(frame(0, {"v": 1, "client_id": self.app_id}))
@@ -142,7 +143,9 @@ class DiscordPipe:
     def set_activity(self, activity):
         self.pipe.write(frame(1, {"cmd": "SET_ACTIVITY", "nonce": str(uuid.uuid4()),
                                   "args": {"pid": os.getpid(), "activity": activity}}))
-        self._read()
+        _, reply = self._read()
+        if reply.get("evt") == "ERROR":
+            raise ValueError(f"Discord refused it: {(reply.get('data') or {}).get('message')}")
 
     def close(self):
         try:
@@ -211,6 +214,8 @@ class Presence:
         if key == self._sent:
             return
         if self.pipe.pipe is None:
+            if activity is not None and time.monotonic() >= self._retry_at:
+                logging.info("Discord status: connecting to Discord")
             if activity is None or time.monotonic() < self._retry_at or not self.pipe.connect():
                 self._retry_at = time.monotonic() + RECONNECT_SECONDS
                 if activity is None:
@@ -219,7 +224,10 @@ class Presence:
         try:
             self.pipe.set_activity(activity)
             self._sent = key
-        except (OSError, ValueError):
+            logging.info("Discord status sent: " + ("cleared" if activity is None else
+                         f"{(activity.get('assets') or {}).get('large_text', 'no biome')} / {activity.get('state', '')}"))
+        except (OSError, ValueError) as e:
+            logging.info(f"Discord status not sent: {e}")
             self.pipe.close()
             self._retry_at = time.monotonic() + RECONNECT_SECONDS
 
@@ -235,6 +243,7 @@ def run_helper(latest_log, settings_file, public_file, parent_alive):
             return True
 
     p = Presence(latest_log, enabled)
+    logging.info(f"Discord Rich Presence helper started; Roblox log: {latest_log()}; on: {enabled()}")
     while parent_alive():
         try:
             with open(public_file, encoding="utf-8") as f:
