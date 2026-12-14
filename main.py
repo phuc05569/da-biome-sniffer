@@ -272,6 +272,7 @@ KEYWORDS_FILE = SETTINGS_DIR / "keywords.json"
 SERVERS_FILE = SETTINGS_DIR / "servers.json"
 CONFIG_FILE = SETTINGS_DIR / "sniper_config.ini"
 SETTINGS_FILE = SETTINGS_DIR / "settings.json"
+PRESENCE_PUBLIC_FILE = SETTINGS_DIR / "presence_public.txt"  # public servers TERVA joined: Discord's Join button
 DATA_FILE = SETTINGS_DIR / "currentKeyword.json"
 LOGS_DIR = SETTINGS_DIR / "logs"
 LOGS_DIR.mkdir(parents=True, exist_ok=True)
@@ -398,7 +399,6 @@ CONFIG_DATA = {
     "main_menu_skipper": 'f6',
     "main_menu_skipper_toggle": False,
     "toast_notifications": True,
-    "use_discord_app": True,
     "stillbackground": False,
     "reduce_animations": False,
     "snipe_sound": True,  # play a sound when a snipe is found
@@ -7678,7 +7678,7 @@ class MainWindow(QMainWindow):
         self.presence = discord_presence.Presence(  # Discord status; Discord clears it by itself when the app closes
             lambda: str(latest_roblox_log() or "") or None, lambda: bool(CONFIG_DATA.get("discord_presence", True)))
         if not IN_TESTS:  # tests never talk to the real Discord
-            self.presence.start()
+            self._start_presence()
         self.url_cache = URLCache(ttl_seconds=60)
         self.keyword_matcher = KeywordMatcher(KEYWORDS_FILE)
         self.RAW_VERSION_STR = RAW_VERSION_STR
@@ -9646,12 +9646,11 @@ class MainWindow(QMainWindow):
         self.perm_results.setWordWrap(True)
         self.perm_results.setTextFormat(Qt.TextFormat.PlainText)
         perm_row.layout().itemAt(0).layout().addWidget(self.perm_results)  # under the row's description
-        d.row("Open links in the Discord app", "Instead of the browser.", self.use_discord_app_in_notifs_cb)
         self.presence_cb = QCheckBox()
         self.presence_cb.setChecked(bool(CONFIG_DATA.get("discord_presence", True)))
         self.presence_cb.toggled.connect(
             lambda on: (CONFIG_DATA.__setitem__("discord_presence", bool(on)), save_settings()))
-        d.row("Show on my Discord profile", "While you play Sol's RNG: your biome, the game's status line, and a Join "
+        d.row("Discord Rich Presence", "Shows on your Discord profile while you play Sol's RNG: your biome, the game's status line, and a Join "
               "button for public servers. Turn off Bloxstrap's or Froststrap's Discord status to avoid two.",
               self.presence_cb)
         page.add("Discord", d)
@@ -9821,6 +9820,22 @@ class MainWindow(QMainWindow):
             elif type(frame) is QFrame:
                 DS.style(frame, "QFrame { background: transparent; border: none; }")
         return page
+
+    def _start_presence(self):
+        """Discord ignores programs running as admin: then a small copy of TERVA with normal rights shows the status."""
+        if not RUNNING_AS_ADMIN:
+            self.presence.start()
+            return
+        try:
+            PRESENCE_PUBLIC_FILE.write_text("", encoding="utf-8")  # public servers from earlier runs are gone
+        except OSError:
+            pass
+        me = [sys.executable] + ([] if getattr(sys, "frozen", False) else [os.path.abspath(__file__)])
+        cmd = os.path.join(os.environ.get("WINDIR", r"C:\Windows"), "System32", "cmd.exe")
+        # RunAsInvoker: start without the admin prompt the EXE normally asks for
+        if not _start_with_shell_token([cmd, "/c", "set", "__COMPAT_LAYER=RunAsInvoker&&"] + me
+                                       + ["--presence", str(os.getpid())], hidden=True):
+            logging.info("Discord status: couldn't start it with normal rights")
 
     def quit_app(self):
         self._really_quit = True
@@ -11065,6 +11080,11 @@ class MainWindow(QMainWindow):
                     public = re.search(r"gameInstanceId=([0-9a-fA-F-]+)", uri or "")
                     if public:  # a public server: Discord may show a Join button for it (never for private links)
                         self.presence.public_jobs.add(public.group(1).lower())
+                        try:  # the presence helper (separate process) reads this list
+                            with open(PRESENCE_PUBLIC_FILE, "a", encoding="utf-8") as f:
+                                f.write(public.group(1).lower() + "\n")
+                        except OSError:
+                            pass
                 if isinstance(snipe_info, dict):  # for the History page
                     snipe_info["joined"] = bool(auto_join and roblox_running)
                     save_snipe_history()
@@ -16556,9 +16576,6 @@ class MainWindow(QMainWindow):
         self.notify_cb.setChecked(CONFIG_DATA["toast_notifications"])
         add_checkbox_row("Toast Notifications", self.notify_cb)
 
-        self.use_discord_app_in_notifs_cb = QCheckBox()
-        self.use_discord_app_in_notifs_cb.setChecked(CONFIG_DATA["use_discord_app"])
-        add_checkbox_row("Use Discord App in Successful Snipe Toasts \"Jump To Message\" Button", self.use_discord_app_in_notifs_cb)
 
 
 
@@ -17797,7 +17814,6 @@ class MainWindow(QMainWindow):
         self.void_duration.textChanged.connect(self.save_settings)
         
         self.notify_cb.stateChanged.connect(self.save_settings)
-        self.use_discord_app_in_notifs_cb.stateChanged.connect(self.save_settings)
         self.minimize_other_windows_cb.stateChanged.connect(self.save_settings)
         self.roblox_login_links_cb.stateChanged.connect(self.save_settings)
         self.auto_pause_sniper_cb.stateChanged.connect(self.save_settings)
@@ -17914,7 +17930,6 @@ class MainWindow(QMainWindow):
         CONFIG_DATA["rinsniping"] = self.rin_cb.isChecked()
         CONFIG_DATA["pause_duration_rin"] = self.rin_duration.text()
         CONFIG_DATA["toast_notifications"] = self.notify_cb.isChecked()
-        CONFIG_DATA["use_discord_app"] = self.use_discord_app_in_notifs_cb.isChecked()
         CONFIG_DATA["advanced_mode"] = True  # no switch any more: RegEx patterns and a custom Roblox path stay on
         CONFIG_DATA["minimize_other_windows"] = self.minimize_other_windows_cb.isChecked()
         CONFIG_DATA["roblox_login_links"] = self.roblox_login_links_cb.isChecked()
@@ -19051,6 +19066,11 @@ class DiscordClient(discord.Client):
 
 
 if __name__ == "__main__":
+    if "--presence" in sys.argv:  # the Discord status helper (see _start_presence): no window, ends with TERVA
+        parent = int(sys.argv[sys.argv.index("--presence") + 1])
+        discord_presence.run_helper(lambda: str(latest_roblox_log() or "") or None, SETTINGS_FILE,
+                                    PRESENCE_PUBLIC_FILE, lambda: psutil.pid_exists(parent))
+        sys.exit(0)
     finish_update_from_argv()  # before anything else: the old copy may still be closing
     if another_copy_running():  # opened again (e.g. while the first copy was still loading): show that one instead
         hand_over_to_running_copy(sys.argv[1:])

@@ -87,5 +87,20 @@ on[0] = False
 p.tick()
 check("switching it off in Settings clears the status", pipe.sent[-1] is None)
 
+settings = os.path.join(folder, "settings.json")
+public = os.path.join(folder, "presence_public.txt")
+with open(settings, "w") as f:
+    json.dump({"discord_presence": True}, f)
+with open(public, "w") as f:
+    f.write(JOB + "\n")
+helper_pipe, runs = FakePipe(), iter([True, False])
+real_presence = dp.Presence
+dp.Presence = lambda latest, enabled: real_presence(latest, enabled, pipe=helper_pipe)
+dp.CHECK_SECONDS = 0
+dp.run_helper(lambda: log, settings, public, lambda: next(runs))
+dp.Presence = real_presence
+check("the helper (used when TERVA runs as admin) shows the status with the Join button, and clears it when TERVA closes",
+      helper_pipe.sent[0]["buttons"][0]["label"] == "Join Server" and helper_pipe.sent[-1] is None)
+
 print("FAILED: " + ", ".join(FAILED) if FAILED else "All Discord status checks passed.")
 sys.exit(1 if FAILED else 0)

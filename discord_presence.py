@@ -222,3 +222,28 @@ class Presence:
         except (OSError, ValueError):
             self.pipe.close()
             self._retry_at = time.monotonic() + RECONNECT_SECONDS
+
+
+def run_helper(latest_log, settings_file, public_file, parent_alive):
+    """The presence as its own small process with normal rights: Discord ignores programs running as administrator,
+    and TERVA always runs as administrator. Reads the Settings switch and the public servers from files."""
+    def enabled():
+        try:
+            with open(settings_file, encoding="utf-8") as f:
+                return bool(json.load(f).get("discord_presence", True))
+        except (OSError, ValueError):
+            return True
+
+    p = Presence(latest_log, enabled)
+    while parent_alive():
+        try:
+            with open(public_file, encoding="utf-8") as f:
+                p.public_jobs = set(f.read().split())
+        except OSError:
+            pass
+        try:
+            p.tick()
+        except Exception as e:
+            logging.info(f"Discord status: {type(e).__name__}")
+        time.sleep(CHECK_SECONDS)
+    p.stop()
