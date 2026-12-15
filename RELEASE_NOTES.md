@@ -1,3 +1,4 @@
-# TERVA 0.4.2
+# TERVA 0.4.3
 
-- Snipes no longer fail when Roblox opens through Bloxstrap, Fishstrap or Froststrap: TERVA waits for them to start Roblox.
+- Multi-instance: when the open Roblox can't take the snipe link, TERVA starts straight into the server and closes the old Roblox, so you no longer end up with two.
+- TERVA tells you when a multi-instance tool is making your joins slow, and how to fix it.

@@ -1491,6 +1491,11 @@ with mock.patch.object(main.psutil, "process_iter", return_value=procs):
     real = main.open_roblox_players()
 check("the helper that carries a link isn't counted as a second Roblox (no false multi-instance)",
       [p.pid for p in real] == [11])
+with mock.patch.object(main.psutil, "process_iter", return_value=procs), \
+     mock.patch.object(main, "handoff_windows", lambda: types.SimpleNamespace(main_window=lambda pid: 1 if pid == 22 else None)):
+    real = main.open_roblox_players()
+check("a helper whose link missed has Roblox's own window: it counts as a second Roblox", [p.pid for p in real] == [11, 22])
+main.ROBLOX_LINK_HELPERS.add(22)
 with mock.patch.object(main.psutil, "process_iter", return_value=procs[:1]):
     main.open_roblox_players()
 check("helpers that have quit are forgotten", not main.ROBLOX_LINK_HELPERS)
@@ -2706,8 +2711,8 @@ keep = QDialog(window); keep.setProperty("_keep_style", True); kl_ = main.QLabel
 kl_.setStyleSheet("color: #ff5555;"); keep.show(); pump(0.1)
 check("dialogs with their own look (the snake game) are left alone by the app-wide style",
       not keep.property("_ds_dialog") and kl_.styleSheet() != ""); keep.close()
-check("version 0.4.2, no beta label", main.CURRENT_VERSION == "0.4.2" and not main.IS_BETA_VERSION
-      and window.windowTitle() == "TERVA V0.4.2")
+check("version 0.4.3, no beta label", main.CURRENT_VERSION == "0.4.3" and not main.IS_BETA_VERSION
+      and window.windowTitle() == "TERVA V0.4.3")
 check("Roblox version remains user-selected: startup and version picker do not query update service",
       "check_new_roblox_version_on_launch" not in REAL_STARTUP_CHECKS.__code__.co_names
       and "requests" not in main.get_installed_roblox_versions.__code__.co_names)
@@ -4191,6 +4196,48 @@ with mock.patch.object(main, "open_roblox_players", lambda: [_Open()]), \
     _r = REAL_FAST_JOIN(window, "roblox://x")
 check("with only one Roblox allowed, a snipe always uses the normal hand-off", _r == "normal" and _dj == [])
 window._handoff_missed = False
+# a multi-instance tool the app can't see (friend's report, 0.4.2: two 16 s joins, each leaving a second Roblox)
+def _hidden_tool_join(keys, record, missed=False, missed_pid=None):
+    _dj.clear()
+    window._handoff_missed, window._missed_pid = missed, missed_pid
+    with mock.patch.object(window, "roblox_executable_for_client", lambda p: "C:/R/RobloxPlayerBeta.exe"), \
+         mock.patch.object(main, "roblox_executable_of", lambda p: "C:/R/RobloxPlayerBeta.exe"), \
+         mock.patch.object(main.os.path, "exists", lambda p: True), \
+         mock.patch.object(main, "roblox_log_of", lambda p: "log"), \
+         mock.patch.object(main, "roblox_open_for", lambda p, s: True), \
+         mock.patch.object(main, "roblox_log_state", lambda l: {"ready": True, "sols_loading": False, "in_game": True, "joined_at": None}), \
+         mock.patch.object(main, "HANDOFF_KEYS", keys), \
+         mock.patch.object(main, "handoff_record_pid", lambda e: record), \
+         mock.patch.object(window, "show_toast", lambda *a, **k: None), \
+         mock.patch.object(window, "_direct_join", lambda uri, old: _dj.append(old.pid) or True), \
+         mock.patch.object(window, "_fast_join_steps", lambda *a: "normal"), \
+         mock.patch.object(main, "multi_instance_tool_running", lambda: False), \
+         mock.patch.object(main, "INPUT_SHIELD", mock.MagicMock()):
+        return REAL_FAST_JOIN(window, "roblox://x", [_Open()]), list(_dj)
+check("hidden multi-instance tool: an open Roblox with no hand-off record is joined directly, without leaving first",
+      _hidden_tool_join({1: {}}, None) == (True, [500]))
+check("hidden multi-instance tool: the Roblox that already missed a link isn't given another",
+      _hidden_tool_join({}, 500, missed=True, missed_pid=500) == (True, [500]))
+check("after a miss, a Roblox opened without the tool joins the fast way again",
+      _hidden_tool_join({}, 500, missed=True, missed_pid=400) == ("normal", []))
+check("no record and nothing known yet: the normal hand-off is tried", _hidden_tool_join({}, None) == ("normal", []))
+_old, _second, _late = _Old(), _New(), iter([0, 1])
+_windows = lambda: [_old, _second] if next(_late, 1) else [_old]  # the second Roblox shows its window a moment later
+window._handoff_missed, window._handoff_pid, window._players_before_join = False, 111, {111}
+main.ROBLOX_LINK_HELPERS.add(222)
+with mock.patch.object(main, "open_roblox_players", _windows), \
+     mock.patch.object(main, "running_processes", lambda: [("RobloxPlayerBeta.exe", "x")]), \
+     mock.patch.object(main, "roblox_process_kind", lambda n, p: "player"), \
+     mock.patch.object(main, "roblox_executable_of", lambda p: "x"), \
+     mock.patch.object(main, "roblox_log_of", lambda p: "newlog"), \
+     mock.patch.object(main, "wait_for_roblox_log", lambda path, needle, *a: 5.0 if needle == "! Joining game" else None), \
+     mock.patch.object(window, "show_toast", lambda *a, **k: _toasts.append(a[0]) if "_toasts" in globals() else None), \
+     mock.patch.object(main, "INPUT_SHIELD", mock.MagicMock()):
+    REAL_CHECK_FAST_JOIN(window, "log", time.time(), "x", "roblox://x")
+check("a link that opened a second Roblox is noticed even when its window comes late, and the old one is closed",
+      window._handoff_missed and window._missed_pid == 111 and _old.closed)
+main.ROBLOX_LINK_HELPERS.clear()
+window._handoff_missed, window._missed_pid = False, None
 class _P:
     pid = 500
 _toasts = []
@@ -4241,7 +4288,7 @@ with mock.patch.object(main, "wait_for_roblox_log", side_effect=lambda path, nee
         mock.patch.object(main, "sniper_active", False), mock.patch.object(window, "RESEND_AFTER_JUMP_BACK", True):
     _r = main.MainWindow._after_join_check(window, "log", 100.0, "new-server", "old-server", "exe", "roblox://snipe", 0)
 check("jump back after Stop sniping: no resend", _r is False and not _sent)
-check("the shipped release notes start fresh: only this version", main.whats_new_markdown().startswith("- Snipes no longer fail")
+check("the shipped release notes start fresh: only this version", main.whats_new_markdown().startswith("- Multi-instance:")
       and "Also includes" not in main.whats_new_markdown())
 main.CONFIG_DATA["last_seen_version"] = main.CURRENT_VERSION
 with mock.patch.object(main, "WhatsNewDialog") as _wn:

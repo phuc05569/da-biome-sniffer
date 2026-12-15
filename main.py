@@ -332,7 +332,7 @@ JOIN_RBX_PUBLIC_PATTERN = re.compile(r'https?://join-rbx\.vexsys\.site/public\?p
 JOIN_RBX_PRIVATE_SHARE_PATTERN = re.compile(r'https?://join-rbx\.vexsys\.site/private\?share_code=([A-Za-z0-9]+)', re.IGNORECASE)
 JOIN_RBX_PRIVATE_SERVER_PATTERN = re.compile(r'https?://join-rbx\.vexsys\.site/private\?placeid=(\d+)&link_code=([A-Za-z0-9\-]+)', re.IGNORECASE)
 
-CURRENT_VERSION = "0.4.2"
+CURRENT_VERSION = "0.4.3"
 IS_BETA_VERSION = False
 BETA_VERSION = "7.1"
 IS_PRE_RELEASE = False
@@ -4054,6 +4054,9 @@ def open_roblox_players():
     """The Roblox Player processes that are real Roblox windows (not our link helpers)."""
     players = [p for p in psutil.process_iter(["name", "exe"]) if (p.info.get("name") or "") == "RobloxPlayerBeta.exe"]
     ROBLOX_LINK_HELPERS.intersection_update(getattr(p, "pid", None) for p in players)  # forget helpers that have quit
+    api = handoff_windows() if ROBLOX_LINK_HELPERS else None
+    if api:  # a helper whose link reached no open Roblox becomes a real Roblox: it has Roblox's own window
+        ROBLOX_LINK_HELPERS.difference_update([pid for pid in ROBLOX_LINK_HELPERS if api.main_window(pid)])
     return [p for p in players if getattr(p, "pid", None) not in ROBLOX_LINK_HELPERS or getattr(p, "pid", None) is None]
 
 
@@ -11268,7 +11271,9 @@ class MainWindow(QMainWindow):
             players = [picked]  # fast-join the chosen account's Roblox and keep the others open
         elif not players:
             return False  # nothing open: the normal launch is already the fastest
-        if (getattr(self, "_handoff_missed", False) and multi_instance_tool_running()
+        # Some multi-instance tools can't be seen, so the Roblox that missed a link is remembered by its pid too.
+        if (getattr(self, "_handoff_missed", False)
+                and (multi_instance_tool_running() or getattr(players[0], "pid", 0) == getattr(self, "_missed_pid", None))
                 and self._direct_join(uri, players[0])):
             return True
         # Use the running client's own build for the helper and restart fallback. The registry handler may point
@@ -11317,6 +11322,17 @@ class MainWindow(QMainWindow):
                 logging.info(f"Fast Join: Roblox's hand-off record names a Roblox that has closed ({target}), not the open "
                              f"one ({open_pid}); starting Roblox straight into the server")
                 self._handoff_missed = True
+                INPUT_SHIELD.release()
+                if self._direct_join(uri, players[0]):
+                    return True
+                INPUT_SHIELD.hold(InputShield.MAX_SECONDS)
+            if (target is None and (HANDOFF_KEYS or getattr(self, "_handoff_missed", False)) and roblox_executable_of(players[0])
+                    and roblox_open_for(players[0], HANDOFF_READY_SECONDS)):
+                # The record worked for another Roblox this session, or a link already missed: this Roblox has none (a
+                # multi-instance tool), so a helper would become a second, cold Roblox (seen: 16 s, two left open).
+                logging.info(f"Fast Join: the open Roblox ({open_pid}) has no link hand-off record; starting Roblox "
+                             "straight into the server")
+                self._note_handoff_missed(open_pid)
                 INPUT_SHIELD.release()
                 if self._direct_join(uri, players[0]):
                     return True
@@ -11392,6 +11408,27 @@ class MainWindow(QMainWindow):
                             "Snipes stay fast while you keep one Roblox open. Closing a Roblox while another is open "
                             "can make them slow", kind="status")
 
+    def _note_handoff_missed(self, pid):
+        """Links don't reach this Roblox: later snipes start directly, and the user is told the fix (once)."""
+        self._missed_pid = pid
+        if getattr(self, "_handoff_missed", False):
+            return
+        self._handoff_missed = True
+        self.run_on_ui(lambda: self.show_toast(
+            "Joins are slow with multi-instance", "Close your multi-instance tool and every Roblox, then open one "
+            "Roblox. Snipes then join through it again, without starting a new one", kind="warning"))
+
+    SECOND_ROBLOX_WAIT = 15  # seconds a helper that missed gets to show its window (a cold Roblox needs ~10)
+
+    def _second_roblox_after_miss(self):
+        """The Roblox a missed link opened, or None when its helper just quit."""
+        before, end = getattr(self, "_players_before_join", set()), time.time() + self.SECOND_ROBLOX_WAIT
+        while True:
+            new = [p for p in open_roblox_players() if getattr(p, "pid", None) not in before]
+            if new or not ROBLOX_LINK_HELPERS or time.time() >= end:
+                return new[0] if new else None
+            time.sleep(0.5)
+
     DIRECT_JOIN_WAIT = 90  # seconds the new Roblox gets to join before the old one is left alone
 
     def _direct_join(self, uri, old):
@@ -11422,11 +11459,13 @@ class MainWindow(QMainWindow):
         threading.Thread(target=self._close_old_after_join, args=(old, started), daemon=True, name="DirectJoin").start()
         return True
 
-    def _close_old_after_join(self, old, started):
+    def _close_old_after_join(self, old, started, new_pid=None):
+        """Close the old Roblox once the new one is joining. new_pid: only that one counts as the new one."""
         end = started + self.DIRECT_JOIN_WAIT
         while time.time() < end:
             for p in open_roblox_players():
-                if getattr(p, "pid", None) == getattr(old, "pid", None):
+                pid = getattr(p, "pid", None)
+                if pid == getattr(old, "pid", None) or (new_pid is not None and pid != new_pid):
                     continue
                 log = roblox_log_of(p)
                 if log and wait_for_roblox_log(log, "! Joining game", started, 0):
@@ -11903,16 +11942,21 @@ class MainWindow(QMainWindow):
                 roblox_alive = True  # on a detection error, preserve the client
             if roblox_alive:
                 logging.warning("Fast Join: join status wasn't confirmed; leaving Roblox open to finish")
+                INPUT_SHIELD.release()  # nothing more is typed into Roblox
                 try:
-                    new = [p for p in open_roblox_players() if getattr(p, "pid", None) not in getattr(self, "_players_before_join", set())]
+                    new = self._second_roblox_after_miss()
                 except Exception:
-                    new = []
+                    new = None
                 if new:  # the open Roblox never got the link: the helper started as a Roblox of its own
-                    self._handoff_missed = True
-                    logging.warning(f"Fast Join: the link opened a second Roblox ({roblox_source(roblox_executable_of(new[0])) or '?'}) "
+                    old = next((p for p in open_roblox_players()
+                                if getattr(p, "pid", None) == getattr(self, "_handoff_pid", None)), None)
+                    self._note_handoff_missed(getattr(self, "_handoff_pid", None))
+                    logging.warning(f"Fast Join: the link opened a second Roblox ({roblox_source(roblox_executable_of(new)) or '?'}) "
                                     "instead of reaching the open one; that join is a full Roblox start (10-20 s). "
                                     "Usually another launcher or a multi-instance tool holds Roblox's one-copy rule. "
                                     "Next snipes start Roblox straight into the server and close the old one")
+                    if old is not None:  # it left its game for this snipe: two open Roblox only slow the join
+                        self._close_old_after_join(old, handed_at, getattr(new, "pid", None))
             else:
                 logging.warning("Fast Join: Roblox exited before join confirmation; launching the selected target")
                 start_as_user(roblox_uri_command(executable, uri))
